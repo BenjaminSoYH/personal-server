@@ -1,0 +1,22 @@
+# Root-only config backups and generated setup logs
+/backups/
+/logs/
+
+# Render inputs/outputs and test scenes (large, generated)
+/rendering/input/*
+/rendering/output/*
+/rendering/test/
+!/rendering/**/.gitkeep
+
+# Local backups and caches
+*.bak-*
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Never commit secrets
+.env
+*.env
+*.key
+*.pem
+id_*

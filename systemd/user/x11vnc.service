@@ -1,0 +1,14 @@
+[Unit]
+Description=x11vnc live view of local desktop :0 (localhost only; use an SSH tunnel)
+Documentation=file:///srv/personal-server/documentation/ACCESS.md
+
+[Service]
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+# -localhost: bind 127.0.0.1 only   -rfbauth: VNC password file   -forever/-shared: survive disconnects, allow multiple viewers
+ExecStart=/usr/bin/x11vnc -display :0 -localhost -rfbport 5900 -rfbauth %h/.vnc/passwd -forever -shared -noxdamage -repeat -quiet
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

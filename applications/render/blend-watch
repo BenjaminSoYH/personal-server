@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# blend-watch — the watch folder. Started by blend-watch.path whenever a *.blend sits in
+# /srv/personal-server/rendering/input. Submits them to `render` ONE AT A TIME (the GTX 1650
+# has 4 GB of VRAM, so two GPU renders at once would likely fail), and keeps going until the
+# folder is empty.
+#
+# Settings come from the file name:
+#   scene.blend               -> frame 1, OPTIX
+#   scene.f12.blend           -> frame 12
+#   scene.f1-250.blend        -> frames 1 to 250
+#   scene.cpu.blend / .cuda.  -> device CPU / CUDA (combine: scene.f1-50.cuda.blend)
+set -uo pipefail
+ROOT=/srv/personal-server/rendering
+IN=$ROOT/input
+QUEUED=$IN/queued
+RENDER=/srv/personal-server/applications/render/render
+mkdir -p "$QUEUED"
+
+gpu_busy() {  # any render job still running?
+  systemctl --user list-units 'render-*.service' --state=active,activating --no-legend --plain | grep -q .
+}
+
+while :; do
+  f=$(ls -1tr "$IN"/*.blend 2>/dev/null | head -1)   # oldest first
+  [ -n "$f" ] || break
+
+  # Wait for the upload to finish: size unchanged across 3 s.
+  prev=-1; size=$(stat -c %s "$f" 2>/dev/null || echo gone)
+  while [ "$size" != "$prev" ] && [ "$size" != gone ]; do
+    sleep 3; prev=$size; size=$(stat -c %s "$f" 2>/dev/null || echo gone)
+  done
+  [ -f "$f" ] || continue
+
+  # Wait for the GPU.
+  while gpu_busy; do sleep 10; done
+
+  base=$(basename "$f")
+  frames=(--frame 1)
+  if   [[ $base =~ \.f([0-9]+)-([0-9]+)\. ]]; then frames=(--frames "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}")
+  elif [[ $base =~ \.f([0-9]+)\. ]];          then frames=(--frame "${BASH_REMATCH[1]}"); fi
+  device=OPTIX
+  if [[ ${base,,} =~ \.(cpu|cuda|optix)\. ]]; then device=${BASH_REMATCH[1]^^}; fi
+
+  # Move it out of input/ (so it isn't picked up twice), keeping the original name.
+  dest="$QUEUED/$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$dest" && mv "$f" "$dest/"
+  echo "submitting $base: device=$device ${frames[*]}"
+  "$RENDER" submit --device "$device" "${frames[@]}" "$dest/$base" || echo "submit failed for $base"
+  sleep 2   # let the new unit register before the next gpu_busy check
+done

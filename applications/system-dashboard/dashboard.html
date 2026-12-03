@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System dashboard</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --line: #262a33; --text: #e6e8ec; --muted: #8b919d;
+    --accent: #5b9cf5; --ok: #3fb97f; --warn: #e3a33b; --bad: #e5534b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 18px 24px 8px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); }
+  header .live { margin-left: auto; color: var(--muted); font-size: 12px; }
+  header .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+  header .dot.stale { background: var(--bad); }
+  main { padding: 8px 24px 32px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .span3 { grid-column: span 3; } .span4 { grid-column: span 4; } .span6 { grid-column: span 6; }
+  .span8 { grid-column: span 8; } .span12 { grid-column: span 12; }
+  @media (max-width: 1100px) { .span3 { grid-column: span 6; } .span4, .span8 { grid-column: span 12; } }
+  @media (max-width: 700px) { .span3, .span6 { grid-column: span 12; } main, header { padding-left: 12px; padding-right: 12px; } }
+  .big { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .bar > i.warn { background: var(--warn); } .bar > i.bad { background: var(--bad); }
+  svg.spark { width: 100%; height: 44px; margin-top: 8px; display: block; }
+  .cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+  .core { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .core .bar { margin-top: 3px; height: 5px; }
+  dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--panel); }
+  th.num, td.num { text-align: right; }
+  td.cmd { font-family: var(--mono); font-size: 12px; color: var(--muted); max-width: 520px; overflow: hidden; text-overflow: ellipsis; }
+  .scroll { max-height: 460px; overflow: auto; }
+  .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .tools h2 { margin: 0; flex: 1; }
+  input[type=search] { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 9px; width: 220px; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; background: var(--line); color: var(--muted); }
+  .pill.failed { background: rgba(229,83,75,.18); color: var(--bad); }
+  .pill.running { background: rgba(63,185,127,.15); color: var(--ok); }
+  .temps { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+  .temps span:nth-child(odd) { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <a href="/" style="color:var(--muted);text-decoration:none;font-size:13px">← Home</a>
+  <h1 id="host">System dashboard</h1>
+  <span class="sub" id="subtitle"></span>
+  <a href="/docs" style="color:var(--accent);text-decoration:none;font-size:13px">Wiki &amp; docs →</a>
+  <span class="live"><span class="dot" id="dot"></span><span id="updated">connecting…</span></span>
+</header>
+
+<main>
+  <section class="card span3">
+    <h2>CPU</h2>
+    <div class="big" id="cpu">–</div>
+    <div class="meta" id="cpu-meta"></div>
+    <svg class="spark" id="cpu-spark" viewBox="0 0 120 44" preserveAspectRatio="none"></svg>
+  </section>
+  <section class="card span3">
+    <h2>Memory</h2>
+    <div class="big" id="mem">–</div>
+    <div class="meta" id="mem-meta"></div>
+    <svg class="spark" id="mem-spark" viewBox="0 0 120 44" preserveAspectRatio="none"></svg>
+  </section>
+  <section class="card span3">
+    <h2>GPU</h2>
+    <div class="big" id="gpu">–</div>
+    <div class="meta" id="gpu-meta"></div>
+    <svg class="spark" id="gpu-spark" viewBox="0 0 120 44" preserveAspectRatio="none"></svg>
+  </section>
+  <section class="card span3">
+    <h2>Network</h2>
+    <div class="big" id="net">–</div>
+    <div class="meta" id="net-meta"></div>
+    <svg class="spark" id="net-spark" viewBox="0 0 120 44" preserveAspectRatio="none"></svg>
+  </section>
+
+  <section class="card span8">
+    <h2>CPU cores</h2>
+    <div class="cores" id="cores"></div>
+  </section>
+  <section class="card span4">
+    <h2>Temperatures</h2>
+    <div class="temps" id="temps"></div>
+  </section>
+
+  <section class="card span4">
+    <h2>Specs</h2>
+    <dl class="kv" id="specs"></dl>
+  </section>
+  <section class="card span4">
+    <h2>Disks</h2>
+    <div id="disks"></div>
+    <div class="meta" id="disk-io" style="margin-top:10px"></div>
+  </section>
+  <section class="card span4">
+    <h2>System</h2>
+    <dl class="kv" id="system"></dl>
+  </section>
+
+  <section class="card span12">
+    <div class="tools">
+      <h2>Processes <span class="meta" id="proc-count"></span></h2>
+      <input type="search" id="filter" placeholder="Filter by name, user, command">
+    </div>
+    <div class="scroll">
+      <table id="procs">
+        <thead><tr>
+          <th data-k="pid" class="num">PID</th><th data-k="name">Name</th><th data-k="user">User</th>
+          <th data-k="cpu" class="num">CPU %</th><th data-k="rss" class="num">Memory</th>
+          <th data-k="gpu_mib" class="num">GPU mem</th><th data-k="started">Running for</th><th data-k="cmd">Command</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card span6">
+    <h2>Services (running and failed)</h2>
+    <div class="scroll" style="max-height:320px"><table id="services"><thead><tr><th>Unit</th><th>State</th><th>Description</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="card span6">
+    <h2>Listening ports</h2>
+    <div class="scroll" style="max-height:320px"><table id="ports"><thead><tr><th class="num">Port</th><th>Address</th><th>Process</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bytes = (n, d = 1) => {
+  if (n == null) return "–";
+  const u = ["B","KB","MB","GB","TB"]; let i = 0;
+  while (Math.abs(n) >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i ? d : 0) + " " + u[i];
+};
+const dur = s => {
+  if (s == null) return "–";
+  s = Math.max(0, Math.floor(s));
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`;
+};
+const level = p => p >= 90 ? "bad" : p >= 70 ? "warn" : "";
+const bar = p => `<div class="bar"><i class="${level(p)}" style="width:${Math.min(100, p || 0)}%"></i></div>`;
+
+const HIST = 60;
+const hist = { cpu: [], mem: [], gpu: [], net: [] };
+function push(k, v) { hist[k].push(v); if (hist[k].length > HIST) hist[k].shift(); }
+function spark(id, data, max) {
+  const svg = $(id); if (!data.length) return;
+  const m = max ?? Math.max(1, ...data);
+  const step = 120 / (HIST - 1), off = (HIST - data.length) * step;
+  const pts = data.map((v, i) => `${(off + i * step).toFixed(1)},${(44 - (v / m) * 40 - 2).toFixed(1)}`);
+  svg.innerHTML = `<polyline points="${off},44 ${pts.join(" ")} 120,44" fill="rgba(91,156,245,.15)" stroke="none"/>` +
+                  `<polyline points="${pts.join(" ")}" fill="none" stroke="#5b9cf5" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+}
+
+async function get(path) {
+  const r = await fetch(path, { cache: "no-store" });
+  if (!r.ok) throw new Error(path + " " + r.status);
+  return r.json();
+}
+
+let lastOk = 0;
+async function loadSpecs() {
+  try {
+    const s = await get("/api/specs");
+    $("host").textContent = s.hostname;
+    document.title = s.hostname + " · System dashboard";
+    $("subtitle").textContent = [s.vendor, s.model].filter(Boolean).join(" ");
+    const gpus = s.gpus.map(g => `${esc(g.name)} (${(g.mem_total_mib / 1024).toFixed(0)} GB, driver ${esc(g.driver)})`).join("<br>") || "none detected";
+    $("specs").innerHTML = `
+      <dt>OS</dt><dd>${esc(s.os)}</dd>
+      <dt>Kernel</dt><dd>${esc(s.kernel)} (${esc(s.arch)})</dd>
+      <dt>CPU</dt><dd>${esc(s.cpu)}<br><span class="meta">${s.cores_physical} cores / ${s.cores_logical} threads${s.cpu_max_mhz ? `, up to ${(s.cpu_max_mhz / 1000).toFixed(1)} GHz` : ""}</span></dd>
+      <dt>Memory</dt><dd>${bytes(s.mem_total)} RAM, ${bytes(s.swap_total)} swap</dd>
+      <dt>GPU</dt><dd>${gpus}</dd>`;
+  } catch (e) { $("specs").innerHTML = `<dd class="err">${esc(e.message)}</dd>`; }
+}
+
+async function loadStats() {
+  try {
+    const s = await get("/api/stats");
+    lastOk = Date.now();
+    push("cpu", s.cpu_percent);
+    $("cpu").innerHTML = `${s.cpu_percent.toFixed(0)}<small>%</small>`;
+    $("cpu-meta").textContent = `load ${s.load.map(x => x.toFixed(2)).join(" · ")}${s.cpu_mhz ? ` · ${(s.cpu_mhz / 1000).toFixed(2)} GHz` : ""}`;
+    spark("cpu-spark", hist.cpu, 100);
+
+    push("mem", s.mem.percent);
+    $("mem").innerHTML = `${bytes(s.mem.used)} <small>of ${bytes(s.mem.total)}</small>`;
+    $("mem-meta").textContent = `${s.mem.percent.toFixed(0)}% used · swap ${bytes(s.swap.used)} of ${bytes(s.swap.total)}`;
+    spark("mem-spark", hist.mem, 100);
+
+    const g = s.gpus[0];
+    if (g) {
+      push("gpu", g.util ?? 0);
+      $("gpu").innerHTML = `${(g.util ?? 0).toFixed(0)}<small>%</small>`;
+      $("gpu-meta").textContent = `${g.mem_used_mib?.toFixed(0)} / ${g.mem_total_mib?.toFixed(0)} MiB · ${g.temp ?? "–"} °C${g.power_w != null ? ` · ${g.power_w.toFixed(0)} W` : ""}`;
+      spark("gpu-spark", hist.gpu, 100);
+    } else { $("gpu").textContent = "n/a"; }
+
+    const r = s.rates;
+    push("net", r.net_rx + r.net_tx);
+    $("net").innerHTML = `${bytes(r.net_rx)}<small>/s in</small>`;
+    $("net-meta").textContent = `${bytes(r.net_tx)}/s out`;
+    spark("net-spark", hist.net);
+
+    $("cores").innerHTML = s.cpu_per_core.map((p, i) =>
+      `<div class="core">#${i} ${p.toFixed(0)}%${bar(p)}</div>`).join("");
+
+    const t = Object.entries(s.temps).sort();
+    $("temps").innerHTML = t.length ? t.map(([k, v]) =>
+      `<span title="${esc(k)}">${esc(k)}</span><span style="color:var(--${v >= 85 ? "bad" : v >= 70 ? "warn" : "text"})">${v.toFixed(0)} °C</span>`).join("")
+      : `<span>No sensors readable</span><span></span>`;
+
+    $("disks").innerHTML = s.disks.map(d =>
+      `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><span>${esc(d.mount)}</span>
+       <span class="meta">${bytes(d.used)} / ${bytes(d.total)} (${d.percent.toFixed(0)}%)</span></div>${bar(d.percent)}</div>`).join("");
+    $("disk-io").textContent = `Disk I/O: ${bytes(r.disk_read)}/s read · ${bytes(r.disk_write)}/s write`;
+
+    const users = s.users.map(u => `${esc(u.name)} <span class="meta">${esc(u.terminal || "")}${u.host ? " from " + esc(u.host) : ""}</span>`).join("<br>") || "none";
+    $("system").innerHTML = `
+      <dt>Uptime</dt><dd>${dur(s.uptime)}</dd>
+      <dt>Processes</dt><dd>${s.proc_count}</dd>
+      <dt>Signed in</dt><dd>${users}</dd>
+      <dt>Server time</dt><dd>${new Date(s.time * 1000).toLocaleString()}</dd>`;
+  } catch (e) { /* the staleness indicator shows it */ }
+}
+
+let procs = [], sortKey = "cpu", sortDir = -1;
+function renderProcs() {
+  const q = $("filter").value.trim().toLowerCase();
+  const now = Date.now() / 1000;
+  let rows = q ? procs.filter(p => (p.name + " " + p.user + " " + p.cmd).toLowerCase().includes(q)) : procs.slice();
+  rows.sort((a, b) => {
+    const x = a[sortKey] ?? -Infinity, y = b[sortKey] ?? -Infinity;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
+  });
+  $("procs").tBodies[0].innerHTML = rows.map(p => `<tr>
+    <td class="num">${p.pid}</td><td>${esc(p.name)}</td><td>${esc(p.user)}</td>
+    <td class="num">${p.cpu.toFixed(1)}</td><td class="num">${bytes(p.rss)}</td>
+    <td class="num">${p.gpu_mib != null ? p.gpu_mib.toFixed(0) + " MiB" : ""}</td>
+    <td>${p.started ? dur(now - p.started) : ""}</td><td class="cmd" title="${esc(p.cmd)}">${esc(p.cmd)}</td></tr>`).join("");
+}
+document.querySelectorAll("#procs th").forEach(th => th.addEventListener("click", () => {
+  const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (["name","user","cmd"].includes(k) ? 1 : -1);
+  if (k === "started") sortDir = sortKey === k ? sortDir : 1;
+  sortKey = k; renderProcs();
+}));
+$("filter").addEventListener("input", renderProcs);
+
+async function loadProcs() {
+  try { procs = await get("/api/processes"); $("proc-count").textContent = `top ${procs.length} by CPU`; renderProcs(); } catch (e) {}
+}
+
+async function loadServices() {
+  try {
+    const sv = await get("/api/services");
+    sv.sort((a, b) => (a.active === "failed" ? -1 : 0) - (b.active === "failed" ? -1 : 0) || a.unit.localeCompare(b.unit));
+    $("services").tBodies[0].innerHTML = sv.map(s => `<tr><td>${esc(s.unit.replace(/\.service$/, ""))}</td>
+      <td><span class="pill ${s.active === "failed" ? "failed" : "running"}">${esc(s.active === "failed" ? "failed" : s.sub)}</span></td>
+      <td class="cmd">${esc(s.desc)}</td></tr>`).join("");
+  } catch (e) {}
+  try {
+    const ps = await get("/api/ports");
+    $("ports").tBodies[0].innerHTML = ps.map(p => `<tr><td class="num">${p.port}</td><td>${esc(p.ip)}</td><td>${esc(p.process || "(another user)")}</td></tr>`).join("");
+  } catch (e) {}
+}
+
+function tick() {
+  const age = (Date.now() - lastOk) / 1000;
+  $("dot").classList.toggle("stale", age > 6);
+  $("updated").textContent = lastOk ? (age > 6 ? `no data for ${dur(age)}` : "live · every 2 s") : "connecting…";
+}
+
+loadSpecs(); loadStats(); loadProcs(); loadServices();
+setInterval(loadStats, 2000);
+setInterval(loadProcs, 3000);
+setInterval(loadServices, 15000);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

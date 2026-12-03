@@ -1,0 +1,11 @@
+[Unit]
+Description=System dashboard (read-only web view of this machine, tailnet only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /srv/personal-server/applications/system-dashboard/server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
