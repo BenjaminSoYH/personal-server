@@ -2,13 +2,13 @@
 
 Setup scripts, documentation and services for **lenovo-server**: a Lenovo IdeaPad Gaming 3 (Ryzen 5 5600H, GTX 1650) running Xubuntu 25.10 as a headless home server. It's reached over Tailscale or the home network, renders Blender scenes on its GPU, and serves a live dashboard of its own resources.
 
-The full wiki is served by the dashboard at `http://lenovo-server:8765/docs`. Its source is [`applications/system-dashboard/docs.html`](applications/system-dashboard/docs.html).
+The full wiki is served by the dashboard at `http://lenovo-server:8765/docs`. Its source is [`applications/system-dashboard/web/src/content/wiki.html`](applications/system-dashboard/web/src/content/wiki.html).
 
 ## What's here
 
 | Path | Contents |
 |---|---|
-| `applications/system-dashboard/` | Python web service (stdlib + `psutil`): home page `/`, live dashboard `/dashboard`, wiki `/docs`, JSON API under `/api/` |
+| `applications/system-dashboard/` | `server.py`: Python JSON API (stdlib + `psutil`) under `/api/`, which also serves the site. `web/`: React + Vite site with home `/`, draggable dashboard `/dashboard` and wiki `/docs`. Look and feel lives in `web/src/theme/tokens.js` |
 | `applications/render/` | `render` (Blender job command, using systemd transient units), `blend-watch` (watch-folder script), `render.ps1` (Windows client) |
 | `systemd/user/` | User units: `system-dashboard.service`, `blend-watch.path`, `blend-watch.service`, `x11vnc.service` |
 | `scripts/` | Numbered setup scripts `01`–`07` (run with `sudo`): headless/power settings, firewall + Tailscale, x11vnc, xrdp, NVIDIA driver, Blender, GPU test |
@@ -25,7 +25,7 @@ git clone git@github.com:BenjaminSoYH/personal-server.git /srv/personal-server  
 bash /srv/personal-server/install.sh
 ```
 
-This copies the unit files to `~/.config/systemd/user/`, links `render` into `~/.local/bin`, enables linger, and starts the dashboard and the watch folder. Requirements: Python 3 with `psutil`, Blender (snap) at `/snap/bin/blender`, and the NVIDIA driver for GPU rendering.
+This copies the unit files to `~/.config/systemd/user/`, links `render` into `~/.local/bin`, enables linger, and starts the dashboard and the watch folder. If Node.js is installed it also builds the site (`web/dist`). Requirements: Python 3 with `psutil`, Node.js 20.19+ with npm (to build the site), Blender (snap) at `/snap/bin/blender`, and the NVIDIA driver for GPU rendering.
 
 After editing a unit file in `systemd/user/`, run `install.sh` again to apply it.
 

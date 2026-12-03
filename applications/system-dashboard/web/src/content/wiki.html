@@ -1,0 +1,509 @@
+<h1>lenovo-server</h1>
+<p class="lead">A Lenovo gaming laptop turned into a headless home server. It runs Linux, you reach it remotely over SSH or Remote Desktop, it renders with Blender on its NVIDIA GPU, and it serves a live web dashboard of its own resources.</p>
+
+<!-- ============================================================ -->
+<h2 id="summary">1. Summary</h2>
+
+<p>The machine sits at home with its lid closed and no screen attached. You use it from your Windows PC. Everything has been set up so it stays on, stays reachable and stays private.</p>
+
+<div class="cards">
+  <div class="cardx"><h4>Always on</h4><p>Closing the lid and going idle never put it to sleep, and Wi-Fi power saving is off so the connection doesn't drop.</p></div>
+  <div class="cardx"><h4>Reachable remotely</h4><p>SSH and Remote Desktop work from the home network, and from anywhere through Tailscale.</p></div>
+  <div class="cardx"><h4>Private</h4><p>The firewall blocks everything from the internet. Only your home network and your own Tailscale devices get in.</p></div>
+  <div class="cardx"><h4>GPU ready</h4><p>The NVIDIA driver is installed and Blender is set up to render with CUDA/OptiX on the GTX 1650.</p></div>
+  <div class="cardx"><h4>Self-monitoring</h4><p>A small Python web service shows CPU, memory, GPU, temperatures, disks, processes and services live.</p></div>
+  <div class="cardx"><h4>One account</h4><p>Everything runs as the user <code>ben</code>. The temporary second account <code>ben2</code> has been deleted.</p></div>
+</div>
+
+<h3>Machine at a glance</h3>
+<table>
+  <tr><th style="width:200px">Item</th><th>Value</th></tr>
+  <tr><td>Model</td><td>Lenovo IdeaPad Gaming 3 15ACH6</td></tr>
+  <tr><td>CPU</td><td>AMD Ryzen 5 5600H: 6 cores / 12 threads, up to 4.28 GHz</td></tr>
+  <tr><td>Memory</td><td>24 GB installed, about 19 GB usable (the integrated GPU reserves 4 GB), plus an 8 GB swap file</td></tr>
+  <tr><td>GPUs</td><td>NVIDIA GeForce GTX 1650 Mobile, 4 GB, for compute and rendering<br>AMD Radeon Vega (integrated), which drives the display</td></tr>
+  <tr><td>Storage</td><td>256 GB NVMe SSD. Linux uses a 110 GB partition, and Windows is still installed on another one.</td></tr>
+  <tr><td>OS</td><td>Xubuntu, Ubuntu 25.10 (Xfce desktop), Linux kernel 6.17</td></tr>
+  <tr><td>Network</td><td>USB Wi-Fi adapter. Home IP <code>192.168.0.124</code>. Tailscale name <code>lenovo-server</code>, IP <code>100.67.93.14</code></td></tr>
+  <tr><td>Power</td><td>Mains only. The battery is missing, so a power cut switches it off instantly.</td></tr>
+  <tr><td>User account</td><td><code>ben</code>, which is an administrator. <code>sudo</code> asks for the password.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="connect">2. How to connect</h2>
+
+<p>There are two ways to reach the server. Which one works depends on where you are and whether your device runs Tailscale.</p>
+
+<table>
+  <tr><th></th><th>Option A: Tailscale <span class="tag rec">recommended</span></th><th>Option B: Home network</th></tr>
+  <tr><td>Works from</td><td>Anywhere with internet</td><td>Only when you're at home on the same Wi-Fi</td></tr>
+  <tr><td>Needs</td><td>Tailscale installed on your PC, signed into the same account</td><td>Nothing extra</td></tr>
+  <tr><td>Address</td><td><code>lenovo-server</code> or <code>100.67.93.14</code></td><td><code>192.168.0.124</code></td></tr>
+  <tr><td>SSH</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Remote Desktop</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Dashboard</td><td>Yes, directly: <code>http://lenovo-server:8765</code></td><td>Through an SSH tunnel, or a browser inside Remote Desktop</td></tr>
+</table>
+
+<h3 id="opt-tailscale">Option A: Tailscale (works anywhere)</h3>
+
+<p><strong>What Tailscale is:</strong> a VPN built on WireGuard. Every device you sign in joins a private network called a <em>tailnet</em> and gets a stable <code>100.x.y.z</code> address. Devices on the tailnet talk directly to each other, encrypted, even across different networks. No router port forwarding is needed, so nothing is exposed to the public internet.</p>
+
+<p>The server is already on your tailnet. To add your Windows PC:</p>
+<ol class="steps">
+  <li>Download and install Tailscale for Windows from <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>.</li>
+  <li>Sign in with the <strong>same account</strong> the server uses. To check which one that is, run <code>tailscale status</code> on the server.</li>
+  <li>Check the PC can reach the server. In PowerShell:
+<pre><code>ping lenovo-server</code></pre></li>
+  <li>Now everything works by name:
+    <ul>
+      <li><strong>Home page:</strong> open <a href="http://lenovo-server:8765">http://lenovo-server:8765</a> in your browser. It links to the dashboard (<code>/dashboard</code>) and this wiki (<code>/docs</code>).</li>
+      <li><strong>SSH:</strong> <code>ssh ben@lenovo-server</code></li>
+      <li><strong>Remote Desktop:</strong> open <em>Remote Desktop Connection</em> and enter <code>lenovo-server</code></li>
+    </ul>
+  </li>
+</ol>
+<div class="note"><p>If the name <code>lenovo-server</code> doesn't resolve, use the IP address <code>100.67.93.14</code> instead. Name lookup relies on Tailscale's MagicDNS being enabled.</p></div>
+
+<h3 id="opt-home">Option B: Home network (no Tailscale needed)</h3>
+
+<p>When your PC is on the same Wi-Fi as the server, connect to its home IP address, <code>192.168.0.124</code>. The firewall allows SSH and Remote Desktop from the home network. The dashboard itself isn't open to it, so reach the dashboard one of these two ways:</p>
+
+<h4>B1. Remote Desktop, then a browser on the server</h4>
+<ol class="steps">
+  <li>On Windows, open <strong>Remote Desktop Connection</strong>, enter <code>192.168.0.124</code> and sign in as <code>ben</code>.</li>
+  <li>Inside the remote desktop, open Firefox or Chrome and go to:
+<pre><code>http://127.0.0.1:8765</code></pre>
+  The browser runs <em>on the server</em>, so for the dashboard it counts as a local visitor.</li>
+</ol>
+<div class="warn"><p>Firefox and Chrome only let one session use a browser profile at a time. If the browser is already open on the physical screen, close it there first.</p></div>
+
+<h4>B2. SSH tunnel, then your normal Windows browser</h4>
+<p>An SSH tunnel (<em>local port forwarding</em>) makes a port on your PC act as a doorway to a port on the server. Traffic goes through the encrypted SSH connection, so the dashboard never has to be exposed to the network.</p>
+<ol class="steps">
+  <li>In PowerShell on Windows, run this and leave the window open:
+<pre><code>ssh -N -L 8765:127.0.0.1:8765 ben@192.168.0.124</code></pre>
+    <ul>
+      <li><code>-L 8765:127.0.0.1:8765</code> forwards your PC's port 8765 to port 8765 on the server, as seen from the server itself.</li>
+      <li><code>-N</code> just holds the tunnel open without starting a shell.</li>
+    </ul>
+  </li>
+  <li>Open <a href="http://localhost:8765">http://localhost:8765</a> in your Windows browser for the home page, or go straight to <code>/dashboard</code>.</li>
+  <li>To close the tunnel, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in PowerShell.</li>
+</ol>
+<div class="note"><p>SSH only accepts <strong>key login</strong>, not passwords. Your Windows PC's key (<code>%USERPROFILE%\.ssh\id_ed25519</code>) is already authorized. To connect from a new computer, add that computer's public key to <code>~/.ssh/authorized_keys</code> on the server first.</p></div>
+
+<h3>Remote Desktop: what to expect</h3>
+<ul>
+  <li>The server runs <strong>xrdp</strong>, an open-source server that speaks Microsoft's RDP protocol. The built-in Windows <em>Remote Desktop Connection</em> app works with it.</li>
+  <li>At the xrdp login screen, choose session <strong>Xorg</strong>, then sign in as <code>ben</code>.</li>
+  <li>You can be signed in at the physical screen and over RDP at the same time. This is the <code>startwm.sh</code> fix in <a href="#setup">Setup history</a>. If you still get a black screen, sign out at the physical screen (sign out, not lock) and connect again.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="installed">3. What's installed</h2>
+
+<table>
+  <tr><th>Software</th><th>Version</th><th>What it does here</th><th>Check it with</th></tr>
+  <tr><td><strong>Tailscale</strong></td><td>1.104.5</td><td>Private VPN, so the server is reachable from anywhere as <code>lenovo-server</code>. Tailscale SSH is also on, as an emergency way in.</td><td><code>tailscale status</code></td></tr>
+  <tr><td><strong>OpenSSH server</strong></td><td>10.0</td><td>Remote shell, file transfer (SFTP), VS Code Remote-SSH. Key login only.</td><td><code>systemctl status ssh</code></td></tr>
+  <tr><td><strong>xrdp</strong></td><td>0.10.1</td><td>Remote Desktop server, so you get the full Xfce desktop from Windows.</td><td><code>systemctl status xrdp</code></td></tr>
+  <tr><td><strong>x11vnc</strong></td><td>0.9.17</td><td>Mirrors the physical screen (display <code>:0</code>) on <code>127.0.0.1:5900</code>. It's reachable only through an SSH tunnel.</td><td><code>systemctl --user status x11vnc</code></td></tr>
+  <tr><td><strong>UFW firewall</strong></td><td>-</td><td>Blocks all incoming traffic except from your tailnet and SSH/RDP from the home network.</td><td><code>sudo ufw status verbose</code></td></tr>
+  <tr><td><strong>NVIDIA driver</strong></td><td>595.71.05 (open)</td><td>Lets the GTX 1650 do CUDA/OptiX compute. PRIME is set to <em>on-demand</em>, so the AMD chip drives the screen and the NVIDIA card powers up only when needed.</td><td><code>nvidia-smi</code></td></tr>
+  <tr><td><strong>Blender</strong></td><td>5.3.0 (snap)</td><td>3D creation and rendering, set up to render on the GPU.</td><td><code>blender --version</code></td></tr>
+  <tr><td><strong>Render automation</strong></td><td>-</td><td>The <code>render</code> job command, a watch folder that renders any <code>.blend</code> dropped into <code>rendering/input</code>, and the Windows script <code>render.ps1</code>. See <a href="#handoff">section 10, Part B</a>.</td><td><code>render list</code></td></tr>
+  <tr><td><strong>Docker + Compose v2</strong></td><td>28.2 / 2.40</td><td>Container runtime. Log rotation is set to 10 MB × 3 files per container. No containers run yet.</td><td><code>docker ps</code></td></tr>
+  <tr><td><strong>tmux</strong></td><td>3.5a</td><td>Terminal multiplexer: keeps long jobs running after you disconnect.</td><td><code>tmux ls</code></td></tr>
+  <tr><td><strong>Python</strong></td><td>3.13.7</td><td>System Python with <code>psutil</code> 7.0, which the dashboard uses. There's also a virtual environment at <code>~/myenv</code> (Jupyter).</td><td><code>python3 --version</code></td></tr>
+  <tr><td><strong>System dashboard</strong></td><td>2.0</td><td>A live web view of this machine. <a href="#dashboard">Section 4</a> describes it.</td><td><code>systemctl --user status system-dashboard</code></td></tr>
+  <tr><td><strong>Claude Code</strong></td><td>2.1</td><td>AI coding assistant CLI for <code>ben</code>, installed at <code>~/.local/bin/claude</code>.</td><td><code>claude --version</code></td></tr>
+</table>
+
+<h3>Folder layout</h3>
+<p>Server files live under <code>/srv/personal-server/</code>:</p>
+<pre><code>/srv/personal-server/
+├── applications/
+│   ├── system-dashboard/   <span class="c"># server.py (API + serves the site) and web/ (the React site)</span>
+│   └── render/             <span class="c"># render (job command), blend-watch (watch folder), render.ps1 (Windows)</span>
+├── documentation/          <span class="c"># Markdown notes: HARDWARE, ACCESS, SECURITY, CHANGELOG, PROGRESS</span>
+├── scripts/                <span class="c"># numbered setup scripts 01–07 (run with sudo)</span>
+├── rendering/input, output <span class="c"># put .blend files in input, renders go to output</span>
+├── logs/setup/             <span class="c"># output of every setup script</span>
+├── backups/config/         <span class="c"># copies of config files taken before each change (root only)</span>
+└── docker/, models/, datasets/, workspaces/, agents/, shared/   <span class="c"># empty, for later</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="dashboard">4. System dashboard (backend)</h2>
+
+<p>The dashboard is a small web service that shows what this computer is doing: specs, live resource use, running processes, services and open ports. It's <strong>read-only</strong>: it shows information and can't change anything.</p>
+
+<table>
+  <tr><th style="width:200px">Item</th><th>Value</th></tr>
+  <tr><td>Address (tailnet)</td><td><a href="http://lenovo-server:8765">http://lenovo-server:8765</a> or <code>http://100.67.93.14:8765</code></td></tr>
+  <tr><td>Address (on the server)</td><td><code>http://127.0.0.1:8765</code></td></tr>
+  <tr><td>Pages</td><td><code>/</code> home page (links to everything) · <code>/dashboard</code> live dashboard · <code>/renders</code> Blender jobs and queue · <code>/docs</code> this wiki</td></tr>
+  <tr><td>Code</td><td><code>/srv/personal-server/applications/system-dashboard/</code></td></tr>
+  <tr><td>Runs as</td><td>systemd <em>user</em> service <code>system-dashboard.service</code>, as <code>ben</code> with no root rights</td></tr>
+  <tr><td>Dependencies</td><td>Backend: Python 3 standard library + <code>psutil</code>, no web framework and no database. Frontend: React, built with Vite into static files. Node.js is only needed to build it, not to run it.</td></tr>
+</table>
+
+<h3 id="dash-arch">How it works</h3>
+
+<figure>
+<svg viewBox="0 0 820 300" width="100%" role="img" aria-label="Architecture: browser talks to server.py over HTTP; server.py reads from the Linux kernel through psutil, from nvidia-smi and from systemctl">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6673"/></marker>
+  </defs>
+  <!-- browser -->
+  <rect x="10" y="100" width="170" height="90" rx="10" fill="#eef4ff" stroke="#9dbcf2"/>
+  <text x="95" y="132" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2129">Your browser</text>
+  <text x="95" y="154" text-anchor="middle" font-size="12.5" fill="#5f6673">React app (built with Vite)</text>
+  <text x="95" y="172" text-anchor="middle" font-size="12.5" fill="#5f6673">polls every 2–15 s</text>
+  <!-- arrow browser->server -->
+  <line x1="182" y1="135" x2="300" y2="135" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="300" y1="158" x2="182" y2="158" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="241" y="126" text-anchor="middle" font-size="12" fill="#5f6673">GET /api/…</text>
+  <text x="241" y="176" text-anchor="middle" font-size="12" fill="#5f6673">JSON</text>
+  <!-- server -->
+  <rect x="302" y="80" width="200" height="130" rx="10" fill="#ffffff" stroke="#1d2129" stroke-width="1.4"/>
+  <text x="402" y="110" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2129">server.py</text>
+  <text x="402" y="132" text-anchor="middle" font-size="12.5" fill="#5f6673">ThreadingHTTPServer</text>
+  <text x="402" y="150" text-anchor="middle" font-size="12.5" fill="#5f6673">port 8765</text>
+  <text x="402" y="168" text-anchor="middle" font-size="12.5" fill="#5f6673">bound to 127.0.0.1</text>
+  <text x="402" y="186" text-anchor="middle" font-size="12.5" fill="#5f6673">+ Tailscale IP only</text>
+  <!-- sources -->
+  <rect x="600" y="20" width="210" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="705" y="48" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">psutil</text>
+  <text x="705" y="68" text-anchor="middle" font-size="12" fill="#5f6673">reads /proc and /sys</text>
+  <rect x="600" y="115" width="210" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="705" y="143" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">nvidia-smi</text>
+  <text x="705" y="163" text-anchor="middle" font-size="12" fill="#5f6673">GPU load, VRAM, temp, power</text>
+  <rect x="600" y="210" width="210" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="705" y="238" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">systemctl</text>
+  <text x="705" y="258" text-anchor="middle" font-size="12" fill="#5f6673">running and failed services</text>
+  <line x1="504" y1="120" x2="598" y2="58" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="504" y1="148" x2="598" y2="150" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="504" y1="175" x2="598" y2="243" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="402" y="245" text-anchor="middle" font-size="12" fill="#5f6673">Data is read fresh on each request.</text>
+  <text x="402" y="262" text-anchor="middle" font-size="12" fill="#5f6673">Nothing is stored.</text>
+</svg>
+<figcaption>The browser asks <code>server.py</code> for JSON. The server collects the numbers on demand from the kernel, the NVIDIA tool and systemd.</figcaption>
+</figure>
+
+<p><strong>Where the numbers come from.</strong> Linux exposes its live state as files. <code>/proc</code> is a virtual filesystem the kernel generates on the fly: <code>/proc/stat</code> holds CPU time counters, <code>/proc/meminfo</code> memory, and <code>/proc/&lt;pid&gt;/</code> one folder per process. <code>/sys</code> exposes hardware such as temperature sensors and the DMI product name. <code>psutil</code> is a Python library that parses these files into objects, so the code calls <code>psutil.virtual_memory()</code> instead of parsing text. The GPU isn't covered by <code>/proc</code>, so the server runs NVIDIA's <code>nvidia-smi</code> tool with CSV output and parses that.</p>
+
+<p><strong>Rates need two samples.</strong> The kernel only keeps running totals, such as bytes received since boot. To show "MB/s", the server remembers the previous totals and the time, then computes <code>(now_total − prev_total) / Δt</code>. CPU % works the same way inside psutil: the server "primes" the counters at startup, so the first reading isn't zero.</p>
+
+<p><strong>The frontend</strong> is a React app in <code>web/</code>, built with Vite. <code>npm run build</code> turns it into plain static files in <code>web/dist/</code>, and <code>server.py</code> serves those for every page (<code>/</code>, <code>/dashboard</code>, <code>/docs</code>). The browser then switches between pages without reloading. Each page polls the API at its own rate (stats every 2 s, processes every 3 s, services and ports every 15 s) and draws the small history graphs as SVG from the last 60 samples kept in memory. React escapes everything it puts into the page, so process command lines can't inject HTML.</p>
+
+<p><strong>How the frontend is organised:</strong></p>
+<table>
+  <tr><th style="width:240px">File or folder</th><th>What it holds</th></tr>
+  <tr><td><code>src/theme/tokens.js</code></td><td>Every visual setting: colours, corner radii, the card notch size, fonts, spacing and the dashboard grid. They become CSS variables such as <code>--color-accent</code>. Change a value here and the whole site follows. <code>darkOverrides</code> at the bottom holds the dark-mode colours, used when the sun/moon switch at the top left of the navbar is set to dark. The choice is saved per browser, and a first visit follows the system setting.</td></tr>
+  <tr><td><code>src/components/layout/Navbar.jsx</code></td><td>The navbar at the top of every page. Its <code>PAGES</code> list sets the links.</td></tr>
+  <tr><td><code>src/components/ui/</code></td><td>Reusable pieces: <code>Card</code> (the notched panel), <code>Stat</code>, <code>Sparkline</code>, <code>ProcessPie</code> (ring chart split by program, with the hover list), <code>ThemeToggle</code>, <code>Bar</code>, <code>KeyValue</code>, <code>DataTable</code>, <code>Pill</code>, <code>Chip</code>, <code>StatusDot</code>.</td></tr>
+  <tr><td><code>src/dashboard/</code></td><td>The draggable grid (<code>GridBoard.jsx</code>, <code>gridLayout.js</code>), the cards' starting positions (<code>defaultLayout.js</code>) and the card contents (<code>widgets.jsx</code>).</td></tr>
+  <tr><td><code>src/pages/</code></td><td>One file per page: <code>Home</code>, <code>Dashboard</code>, <code>Wiki</code>.</td></tr>
+  <tr><td><code>src/content/wiki.html</code></td><td>This wiki's text. The sidebar is built from its headings.</td></tr>
+  <tr><td><code>src/hooks/usePoll.js</code></td><td>Fetches an API endpoint on a timer. It pauses while the tab is hidden.</td></tr>
+</table>
+
+<p><strong>The dashboard</strong> is split into sections (clusters): <em>Overview</em> (specs, disks, temperatures, system), then <em>CPU</em>, <em>GPU</em> and <em>RAM</em>, each with a usage card, a pie chart split by program and a details card, then <em>Network and activity</em>. In each pie chart a colour is one program, with all its processes added together. Hover a colour or its legend row to list those processes. A program keeps its colour while it stays in the chart. The six biggest programs get their own colours, and the rest are grouped as "other". Each section has its own 12-column grid. Drag a card by its header to move it within its section, or by its bottom-right corner to resize it. It snaps to the grid, and the other cards move out of the way and float up to fill gaps. The layout is saved in your browser (<code>localStorage</code>), so each browser keeps its own. <strong>Reset layout</strong> restores the default. On narrow screens the cards stack in one column.</p>
+
+<p><strong>Why not run as root?</strong> The service runs as <code>ben</code>, which limits the damage if it ever had a bug. The trade-off: it can't see a few root-only details, such as which program owns a port that another user opened. Those show as "(another user)".</p>
+
+<h3 id="dash-api">API reference</h3>
+<p>Every endpoint is a <code>GET</code> that returns JSON. You can call them yourself, for example <code>curl -s http://127.0.0.1:8765/api/stats | python3 -m json.tool</code>.</p>
+<table>
+  <tr><th>Endpoint</th><th>Returns</th><th>Main fields</th></tr>
+  <tr><td><code>/api/specs</code></td><td>Hardware and OS facts that don't change</td><td><code>hostname, os, kernel, cpu, cores_physical, cores_logical, mem_total, gpus[], disks[], boot_time</code></td></tr>
+  <tr><td><code>/api/stats</code></td><td>Live resource use</td><td><code>cpu_percent, cpu_per_core[], load, mem{used,total,percent}, swap, temps{}, gpus[{util, mem_used_mib, temp, power_w}], disks[], rates{net_rx, net_tx, disk_read, disk_write}, users[], uptime</code></td></tr>
+  <tr><td><code>/api/processes</code></td><td>The 60 busiest processes, by CPU then memory</td><td><code>pid, name, user, cpu, rss</code> (bytes), <code>gpu_mib, started, status, cmd</code></td></tr>
+  <tr><td><code>/api/breakdown</code></td><td>How CPU time, RAM and GPU memory are split between programs (the pie charts)</td><td><code>cpu, ram, gpu</code>, each <code>{total, groups[{name, value, count, procs[]}], other, unattributed, free}</code>. CPU in % of the whole CPU, RAM and GPU in bytes. RAM uses resident memory (RSS), which counts shared pages once per process.</td></tr>
+  <tr><td><code>/api/renders</code></td><td>Render jobs, the watch-folder queue and running Blender processes (the Renders page). Read from each job's <code>render.log</code> and output folder, and from systemd. Code: <code>renders.py</code>.</td><td><code>jobs[{id, name, status (running/done/failed/stopped), origin, engine, first, last, frames_done, current_frame, samples, frame_times[], avg_frame, eta, started, ended, duration, output, output_bytes, latest_frame, errors[], tail[]}], queue[], watcher, processes[]</code></td></tr>
+  <tr><td><code>/files/frame?job=…&amp;frame=frame_0001.png</code></td><td>One rendered frame (PNG), for previews</td><td>-</td></tr>
+  <tr><td><code>/api/services</code></td><td>systemd services that are running or failed</td><td><code>unit, active, sub, desc</code></td></tr>
+  <tr><td><code>/api/ports</code></td><td>TCP/UDP ports in the LISTEN state</td><td><code>ip, port, process</code></td></tr>
+  <tr><td><code>/</code></td><td>Home page: links to every page, plus a live status strip</td><td>-</td></tr>
+  <tr><td><code>/dashboard</code></td><td>The dashboard page</td><td>-</td></tr>
+  <tr><td><code>/docs</code></td><td>This wiki</td><td>-</td></tr>
+</table>
+<p>Units: memory and disk in <strong>bytes</strong>, GPU memory in <strong>MiB</strong>, temperatures in <strong>°C</strong>, rates in <strong>bytes/second</strong>, times as <strong>Unix timestamps</strong> (seconds since 1970).</p>
+
+<h3 id="dash-ops">Running and managing it</h3>
+<p>The dashboard is a <strong>systemd user service</strong>. systemd is Linux's service manager. A <em>user</em> service belongs to <code>ben</code> rather than the whole system, so managing it needs no <code>sudo</code>. <strong>Lingering</strong> is on for <code>ben</code> (<code>loginctl enable-linger ben</code>), so ben's services start at boot and keep running when nobody is signed in.</p>
+<pre><code>systemctl --user status system-dashboard      <span class="c"># is it running?</span>
+systemctl --user restart system-dashboard     <span class="c"># restart after editing the code</span>
+systemctl --user stop system-dashboard        <span class="c"># stop it for now</span>
+systemctl --user disable --now system-dashboard  <span class="c"># stop it and don't start it at boot</span>
+journalctl --user -u system-dashboard -f      <span class="c"># follow its log output</span></code></pre>
+
+<p>The unit file is at <code>~/.config/systemd/user/system-dashboard.service</code>:</p>
+<pre><code>[Unit]
+Description=System dashboard (read-only web view of this machine, tailnet only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /srv/personal-server/applications/system-dashboard/server.py
+Restart=always      <span class="c"># if it crashes, systemd starts it again…</span>
+RestartSec=5        <span class="c"># …after 5 seconds</span>
+
+[Install]
+WantedBy=default.target   <span class="c"># start with ben's service manager (at boot, thanks to linger)</span></code></pre>
+
+<p><strong>Starting before Tailscale is up:</strong> at boot, Tailscale may not have its IP yet. The server then serves on localhost only and exits after 60 seconds on purpose. systemd restarts it, and the next start picks up the Tailscale address.</p>
+
+<p><strong>Settings:</strong> the port comes from the environment variable <code>DASH_PORT</code> (default <code>8765</code>). To change it, add <code>Environment=DASH_PORT=9000</code> under <code>[Service]</code>, then run <code>systemctl --user daemon-reload &amp;&amp; systemctl --user restart system-dashboard</code>.</p>
+
+<h3 id="dash-extend">Changing it</h3>
+<p><code>server.py</code> is short and split into one function per endpoint. To add a new piece of data:</p>
+<ol class="steps">
+  <li>Write a function in <code>server.py</code> that returns a dict or list. It must be JSON-serializable.</li>
+  <li>Register it in the <code>ROUTES</code> dictionary, for example <code>"/api/battery": battery</code>.</li>
+  <li>In <code>web/src/pages/Dashboard.jsx</code>, add <code>usePoll("/api/battery", 5000)</code> and an entry to the <code>cards</code> list. Give it a starting place in <code>web/src/dashboard/defaultLayout.js</code>. Saved layouts pick up new cards automatically, at the bottom.</li>
+  <li>Restart the backend: <code>systemctl --user restart system-dashboard</code>.</li>
+  <li>Rebuild the frontend: <code>cd /srv/personal-server/applications/system-dashboard/web &amp;&amp; npm run build</code>, then refresh the browser. While working on it, <code>npm run dev</code> gives a hot-reloading copy on <code>http://127.0.0.1:5173</code> that uses the real API.</li>
+</ol>
+<div class="warn"><p><strong>If you add actions</strong> (stopping processes, restarting services), the dashboard stops being harmless. Add authentication first: anyone on the tailnet could otherwise press the buttons. Also use <code>POST</code> for anything that changes state, never <code>GET</code>.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="blender">5. Tutorial: render with Blender on the GPU</h2>
+
+<h3>Interactive, in Remote Desktop</h3>
+<ol class="steps">
+  <li>Connect with Remote Desktop and open Blender from <strong>Applications → Graphics</strong>, or type <code>blender</code> in a terminal.</li>
+  <li>Go to <strong>Edit → Preferences → System → Cycles Render Devices</strong>, choose <strong>OptiX</strong> (or <strong>CUDA</strong> if OptiX isn't offered) and tick the GTX 1650. Blender remembers this.</li>
+  <li>In each scene, set <strong>Render Properties → Device</strong> to <strong>GPU Compute</strong>.</li>
+</ol>
+<div class="note"><p>Over Remote Desktop the 3D viewport can feel slow, because the remote screen is drawn in software, not by the GPU. Final renders still run on the GPU at full speed.</p></div>
+
+<div class="note"><p><strong>The easy way:</strong> send renders from Windows with one command, or by dropping files in a folder. See <a href="#handoff">section 10, Part B</a>. The rest of this section shows the plain Blender commands underneath.</p></div>
+
+<h3>Headless, from SSH (better for long renders)</h3>
+<p>Blender can render without opening a window. Run it inside <code>tmux</code> so it keeps going if your SSH connection drops:</p>
+<pre><code>tmux new -s render                       <span class="c"># start a tmux session called "render"</span>
+
+cd /srv/personal-server/rendering
+blender -b input/scene.blend \
+        -o output/scene_#### -F PNG \
+        -f 1 \
+        -- --cycles-device OPTIX         <span class="c"># or CUDA, or CPU</span>
+
+<span class="c"># Detach and leave it running: press Ctrl+B, then D</span>
+<span class="c"># Come back later with:  tmux attach -t render</span></code></pre>
+<table>
+  <tr><th>Flag</th><th>Meaning</th></tr>
+  <tr><td><code>-b</code></td><td>Background mode (no window)</td></tr>
+  <tr><td><code>-o output/scene_####</code></td><td>Output path. <code>####</code> becomes the frame number, for example <code>scene_0001.png</code></td></tr>
+  <tr><td><code>-F PNG</code></td><td>Output format</td></tr>
+  <tr><td><code>-f 1</code></td><td>Render frame 1. For an animation, use <code>-s 1 -e 250 -a</code> (start, end, render all)</td></tr>
+  <tr><td><code>-- --cycles-device OPTIX</code></td><td>Arguments after <code>--</code> go to Cycles. This one chooses the GPU backend.</td></tr>
+</table>
+<p>While it renders, watch the <strong>GPU</strong> card on the <a href="/dashboard">dashboard</a>. Usage should climb toward 100%, and Blender should appear in the process list with GPU memory next to it. You can also run <code>watch -n1 nvidia-smi</code> in a second terminal.</p>
+<p>Copy files to and from the server over SFTP (WinSCP or FileZilla on Windows) with your SSH key, or with <code>scp</code>:</p>
+<pre><code>scp scene.blend ben@lenovo-server:/srv/personal-server/rendering/input/
+scp "ben@lenovo-server:/srv/personal-server/rendering/output/*.png" .</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="setup">6. Setup history</h2>
+
+<p>Everything that changed on the machine, oldest first. Each numbered script is in <code>/srv/personal-server/scripts/</code>, writes a log to <code>logs/setup/</code> and backs up the files it changes. More detail is in <code>documentation/CHANGELOG.md</code>.</p>
+
+<table>
+  <tr><th>Step</th><th>What changed</th><th>Why</th></tr>
+  <tr><td>Inspection</td><td>Recorded the hardware and software baseline in <code>documentation/HARDWARE.md</code></td><td>To know the starting point and what the hardware can handle</td></tr>
+  <tr><td>Script 01: headless base</td><td>Lid close and idle never suspend; sleep, suspend and hibernate are masked; Wi-Fi power saving is off; installed tmux and Docker Compose; Docker log rotation; created <code>/srv/personal-server</code></td><td>A server must never fall asleep with its lid shut, and logs mustn't fill the disk</td></tr>
+  <tr><td>SSH key</td><td>Added the Windows PC's ed25519 public key to <code>~/.ssh/authorized_keys</code></td><td>SSH accepts keys only. Password login and root login are off.</td></tr>
+  <tr><td>Script 02: firewall</td><td>UFW allows everything over Tailscale and SSH/RDP from <code>192.168.0.0/24</code>. Removed the old "open to anyone" rules for 22, 3389 and 8080. Renamed the Tailscale node to <code>lenovo-server</code>.</td><td>Least exposure: only your own devices get in</td></tr>
+  <tr><td>Script 03: x11vnc</td><td>Installed x11vnc and a user service serving the physical screen on localhost:5900</td><td>To view the actual physical screen remotely</td></tr>
+  <tr><td>Script 05: NVIDIA</td><td>Installed driver 595.71.05 (open kernel modules) and <code>nvidia-prime</code> in on-demand mode, then rebooted</td><td>The default open-source <code>nouveau</code> driver can't do CUDA</td></tr>
+  <tr><td>Remote Desktop fix</td><td>Added two lines to the top of <code>/etc/xrdp/startwm.sh</code>: <code>unset DBUS_SESSION_BUS_ADDRESS</code> and <code>unset XDG_RUNTIME_DIR</code></td><td>Stops the RDP session latching onto the physical-screen session's D-Bus. That clash caused a black screen when ben was signed in at both.</td></tr>
+  <tr><td>Account cleanup</td><td>Deleted the temporary account <code>ben2</code> and its home folder</td><td><code>ben2</code> was only a workaround for the RDP clash above</td></tr>
+  <tr><td>Blender</td><td>Installed Blender 5.3.0 with <code>sudo snap install blender --classic</code></td><td>GPU rendering. <code>--classic</code> lets the snap reach the GPU and files outside your home folder.</td></tr>
+  <tr><td>Claude Code</td><td>Installed the CLI for <code>ben</code> with the official installer</td><td>AI assistant in the terminal</td></tr>
+  <tr><td>System dashboard</td><td>Created <code>applications/system-dashboard</code>, a user service, and turned on linger for <code>ben</code></td><td>Seeing what the machine is doing from a browser</td></tr>
+  <tr><td>Render automation</td><td>Installed the <code>render</code> command in <code>~/.local/bin</code> (with fixes: OptiX default, unique job names), added the <code>blend-watch</code> watch folder (systemd path unit) and wrote <code>render.ps1</code> for Windows. Tested with a 3-frame OptiX render and two files dropped at once.</td><td>Send renders from Windows without sitting at the server</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="security">7. Security model</h2>
+<ul>
+  <li><strong>Nothing is exposed to the internet.</strong> There's no port forwarding on the router. The firewall denies all incoming traffic by default.</li>
+  <li><strong>Tailscale</strong> traffic is allowed. Only devices signed into your Tailscale account can be on the tailnet, and each connection is end-to-end encrypted with WireGuard.</li>
+  <li><strong>Home network</strong> devices can reach SSH (22) and RDP (3389) only. The dashboard listens on the Tailscale IP and localhost, so the home network can't see it at all.</li>
+  <li><strong>SSH:</strong> keys only, no passwords, no root login.</li>
+  <li><strong>sudo</strong> always asks for ben's password.</li>
+  <li><strong>The dashboard has no login</strong>, because only your tailnet can reach it. Anyone on your tailnet can see the process list, including the arguments programs were started with, so don't put passwords in command lines.</li>
+  <li><strong>Docker caveat:</strong> ports Docker publishes (<code>-p 8080:80</code>) bypass UFW. Always bind them to an address: <code>-p 127.0.0.1:8080:80</code> or <code>-p 100.67.93.14:8080:80</code>.</li>
+  <li><code>ben</code> is in the <code>docker</code> group, which is effectively equal to root. Keep that in mind before running untrusted containers.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="trouble">8. Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>Try this</th></tr>
+  <tr><td>The dashboard doesn't load from the tailnet</td><td>On the server: <code>systemctl --user status system-dashboard</code>, then <code>curl -I http://127.0.0.1:8765</code>. If localhost works but the tailnet doesn't, check <code>tailscale status</code> on both devices and restart the service.</td></tr>
+  <tr><td><code>lenovo-server</code> doesn't resolve</td><td>Use <code>100.67.93.14</code>. Check that MagicDNS is on in the Tailscale admin console.</td></tr>
+  <tr><td>Remote Desktop shows a black screen or drops straight away</td><td>Sign out of ben at the physical screen (sign out, not lock), then reconnect. Check <code>head -4 /etc/xrdp/startwm.sh</code> still shows the two <code>unset</code> lines.</td></tr>
+  <tr><td>The browser won't open over RDP</td><td>It's already open on the physical screen. Close it there.</td></tr>
+  <tr><td>SSH says "Permission denied (publickey)"</td><td>The computer you're on doesn't have an authorized key. Add its public key to <code>~/.ssh/authorized_keys</code>.</td></tr>
+  <tr><td>The GPU shows 0% while rendering</td><td>Blender is rendering on the CPU. Check <em>Preferences → Cycles Render Devices</em> and <em>Render Properties → Device = GPU Compute</em>, or pass <code>--cycles-device OPTIX</code>.</td></tr>
+  <tr><td><code>nvidia-smi</code> fails after an update</td><td>A kernel update may need the matching NVIDIA module. Run <code>sudo apt install --reinstall linux-modules-nvidia-595-open-$(uname -r)</code>, then reboot.</td></tr>
+  <tr><td>The machine is unreachable after a power cut</td><td>It has no battery, so it turned off. Press the power button. Check the BIOS for an "auto power-on with AC" option.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="todo">9. Known gaps and to-do</h2>
+<table>
+  <tr><th>Item</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Windows PC setup</td><td><span class="tag todo">to do</span></td><td>Tailscale, Blender 5.3, SSH config and more. See the <a href="#handoff">hand-off, Part A</a>.</td></tr>
+  <tr><td>Blender render automation</td><td><span class="tag">done</span></td><td>The <code>render</code> command, watch folder and <code>render.ps1</code>. See the <a href="#handoff">hand-off, Part B</a>.</td></tr>
+  <tr><td>Upgrade Ubuntu</td><td><span class="tag todo">important</span></td><td>Ubuntu 25.10 is an interim release whose 9 months of support ended around July 2026, so it no longer gets security updates. Upgrade to 26.04 LTS: <code>sudo do-release-upgrade</code>. Back up first.</td></tr>
+  <tr><td>FFmpeg</td><td><span class="tag todo">not installed</span></td><td>Needs <code>sudo apt install ffmpeg</code>. See the <a href="#handoff">hand-off, B4</a>.</td></tr>
+  <tr><td>"Live desktop" RDP entry</td><td><span class="tag todo">not active</span></td><td>Script 04 should have added an xrdp login option that mirrors the physical screen, but it isn't in <code>/etc/xrdp/xrdp.ini</code>. x11vnc does run, on localhost:5900, through an SSH tunnel.</td></tr>
+  <tr><td>Wired network</td><td><span class="tag todo">recommended</span></td><td>The USB Wi-Fi adapter is the least reliable part. Plugging in the Ethernet port would make it sturdier.</td></tr>
+  <tr><td>Lid-closed test</td><td><span class="tag todo">to check</span></td><td>Close the lid with no monitor attached and confirm the server stays reachable.</td></tr>
+  <tr><td>Remote Desktop fix</td><td><span class="tag">done</span></td><td>Applied, and the duplicate lines were removed.</td></tr>
+  <tr><td>Remove <code>ben2</code></td><td><span class="tag">done</span></td><td>Deleted with <code>deluser --remove-home</code>.</td></tr>
+  <tr><td>Blender install</td><td><span class="tag">done</span></td><td>Version 5.3.0.</td></tr>
+  <tr><td>Dashboard</td><td><span class="tag">done</span></td><td>Running at boot through linger. The home page is at <code>/</code>, the dashboard at <code>/dashboard</code>.</td></tr>
+</table>
+
+
+<!-- ============================================================ -->
+<h2 id="handoff">10. Hand-off: Windows setup and render automation <span class="tag todo">Part A TODO</span> <span class="tag">Part B done</span></h2>
+
+<p><strong>Status as of 3 Dec 2026:</strong> Part B (server side) is <strong>done and tested</strong>. Part A (the Windows PC) is still <strong>to do</strong>. Do it whenever you're ready, then try <code>render.ps1</code> (B3) on a real scene.</p>
+
+<h3>Where things stand</h3>
+<ul>
+  <li>SSH from the Windows PC to <code>ben@192.168.0.124</code> <strong>already works</strong> with the key <code>%USERPROFILE%\.ssh\id_ed25519</code>. No password login.</li>
+  <li>Blender 5.3.0 renders on the GPU with OptiX: about 2 s per 640×360 frame at 64 samples in testing.</li>
+  <li><strong>Server-side automation is live:</strong> the <code>render</code> command, the watch folder, and <code>render.ps1</code> ready to download (Part B).</li>
+  <li>The Windows PC is <strong>not</strong> on Tailscale yet, so the examples use the home IP. Swap in <code>lenovo-server</code> once it is.</li>
+</ul>
+
+<h3>Part A: set up the Windows PC</h3>
+
+<h4>Required</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>A1. Check SSH works.</strong> In PowerShell:
+<pre><code>ssh ben@192.168.0.124 hostname</code></pre>
+  It should print <code>ben-IdeaPad-Gaming-3-15ACH6</code> without asking for a password. If you see "ssh is not recognized": <em>Settings → System → Optional features → Add a feature → OpenSSH Client</em>.</li>
+  <li>☐ <strong>A2. Install Blender 5.3 on Windows</strong> from blender.org, the same version as the server. A <code>.blend</code> saved in a newer Blender may not open properly in an older one.</li>
+</ul>
+
+<h4>Recommended</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>A3. Install Tailscale</strong> (<a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>) and sign in with the same account as the server. Check it with <code>ping lenovo-server</code>. After that, the dashboard is at <code>http://lenovo-server:8765</code> from anywhere.</li>
+  <li>☐ <strong>A4. Create an SSH shortcut file</strong> at <code>C:\Users\benjamin\.ssh\config</code>, with no file extension:
+<pre><code>Host server
+    HostName 192.168.0.124
+    User ben
+    IdentityFile ~/.ssh/id_ed25519
+
+Host server-ts
+    HostName lenovo-server
+    User ben
+    IdentityFile ~/.ssh/id_ed25519</code></pre>
+  Then <code>ssh server</code> works at home and <code>ssh server-ts</code> works anywhere through Tailscale. <code>scp</code> uses the same names.</li>
+  <li>☐ <strong>A5. Allow your own PowerShell scripts to run</strong>, which is needed for <code>render.ps1</code> in Part B. Run once:
+<pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre></li>
+  <li>☐ <strong>A6. Back up the SSH key</strong> <code>C:\Users\benjamin\.ssh\id_ed25519</code> somewhere safe. Password login is off, so this key is how you get in. Without it you'd need Tailscale SSH or to sit at the machine.</li>
+</ul>
+
+<h4>Optional</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>WinSCP</strong> (winscp.net) for drag-and-drop transfers: SFTP, host <code>192.168.0.124</code>, user <code>ben</code>, with your <code>id_ed25519</code> key (let it convert the key when it asks).</li>
+  <li>☐ <strong>VS Code + "Remote - SSH"</strong>, to edit scripts on the server as if they were local.</li>
+</ul>
+
+<h3>Part B: automated Blender rendering <span class="tag">done</span></h3>
+
+<p>There are three ways to send a render, from most automatic to most manual. All three run the render as a background job on the GTX 1650. Closing your SSH window, PowerShell or Remote Desktop doesn't stop it.</p>
+
+<figure>
+<svg viewBox="0 0 820 150" width="100%" role="img" aria-label="Flow: Windows PC uploads blend file to the input folder; the watch folder hands it to the render helper; Blender renders on the GPU into the output folder; Windows downloads the frames">
+  <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6673"/></marker></defs>
+  <rect x="5" y="40" width="140" height="70" rx="10" fill="#eef4ff" stroke="#9dbcf2"/>
+  <text x="75" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">Windows PC</text>
+  <text x="75" y="90" text-anchor="middle" font-size="12" fill="#5f6673">render.ps1 / WinSCP</text>
+  <rect x="215" y="40" width="160" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="295" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">rendering/input</text>
+  <text x="295" y="90" text-anchor="middle" font-size="12" fill="#5f6673">watch folder, 1 at a time</text>
+  <rect x="445" y="40" width="160" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="525" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">render submit</text>
+  <text x="525" y="90" text-anchor="middle" font-size="12" fill="#5f6673">job on the GTX 1650</text>
+  <rect x="675" y="40" width="140" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="745" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">rendering/output</text>
+  <text x="745" y="90" text-anchor="middle" font-size="12" fill="#5f6673">frames + render.log</text>
+  <line x1="147" y1="75" x2="213" y2="75" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="180" y="66" text-anchor="middle" font-size="11" fill="#5f6673">upload</text>
+  <line x1="377" y1="75" x2="443" y2="75" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <line x1="607" y1="75" x2="673" y2="75" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <path d="M745,112 C745,145 75,145 75,112" fill="none" stroke="#5f6673" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr2)"/>
+  <text x="410" y="140" text-anchor="middle" font-size="11" fill="#5f6673">download the frames (render.ps1 does this for you)</text>
+</svg>
+<figcaption>The watch folder is the hands-free path. <code>render.ps1</code> skips the folder and submits directly, then waits and downloads.</figcaption>
+</figure>
+
+<h4>Way 1: one command from Windows (<code>render.ps1</code>)</h4>
+<ol class="steps">
+  <li>Get the script onto the PC. From PowerShell, at home:
+<pre><code>scp ben@192.168.0.124:/srv/personal-server/applications/render/render.ps1 .</code></pre>
+  Or download it from <a href="/files/render.ps1">/files/render.ps1</a> (on the tailnet or in Remote Desktop).</li>
+  <li>Allow your own scripts once (A5): <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>. If Windows still blocks the downloaded file, run <code>Unblock-File .\render.ps1</code>.</li>
+  <li>Render:
+<pre><code>.\render.ps1 scene.blend                         <span class="c"># frame 1 on the GPU (OptiX)</span>
+.\render.ps1 scene.blend -Frames 1-250           <span class="c"># an animation</span>
+.\render.ps1 scene.blend -Device CPU             <span class="c"># if the scene doesn't fit in 4 GB of video memory</span>
+.\render.ps1 scene.blend -Server server-ts       <span class="c"># through Tailscale, using the A4 SSH alias</span>
+.\render.ps1 scene.blend -Frames 1-250 -NoWait   <span class="c"># submit and return straight away</span></code></pre>
+  It uploads, starts the job, prints the latest log line every 5 s and downloads the frames into <code>.\renders\&lt;job&gt;\</code> when done, then opens the folder.</li>
+</ol>
+
+<h4>Way 2: drop the file in the watch folder</h4>
+<p>Copy any <code>.blend</code> into <code>/srv/personal-server/rendering/input/</code>, with WinSCP or <code>scp</code>, and it renders by itself. Settings go in the file name:</p>
+<table>
+  <tr><th>File name</th><th>Renders</th></tr>
+  <tr><td><code>scene.blend</code></td><td>Frame 1 on the GPU (OptiX)</td></tr>
+  <tr><td><code>scene.f12.blend</code></td><td>Frame 12</td></tr>
+  <tr><td><code>scene.f1-250.blend</code></td><td>Frames 1 to 250</td></tr>
+  <tr><td><code>scene.cpu.blend</code>, <code>scene.cuda.blend</code></td><td>On the CPU, or with CUDA instead of OptiX</td></tr>
+  <tr><td><code>scene.f1-50.cuda.blend</code></td><td>Both combined</td></tr>
+</table>
+<pre><code>scp scene.f1-250.blend ben@192.168.0.124:/srv/personal-server/rendering/input/</code></pre>
+<p>Files render <strong>one at a time</strong>, oldest first. The GPU has 4 GB of video memory, so two at once would likely fail. A file waits until its upload has finished, which it detects when the size stops changing for 3 s, then moves to <code>input/queued/&lt;time&gt;/</code> and becomes a job. The frames appear in <code>rendering/output/render-&lt;name&gt;-&lt;time&gt;-&lt;id&gt;/</code>.</p>
+
+<h4>Way 3: by hand over SSH</h4>
+<pre><code>render submit --frames 1-250 /path/to/scene.blend   <span class="c"># --device OPTIX (default) | CUDA | CPU</span>
+render list            <span class="c"># running jobs, files waiting in input/, recent outputs</span>
+render log  JOB        <span class="c"># follow a job's log (Ctrl+C stops following, not the job)</span>
+render cancel JOB      <span class="c"># stop a job</span>
+render out             <span class="c"># list the output folders</span></code></pre>
+
+<h4>How it's built</h4>
+<table>
+  <tr><th>Piece</th><th>File</th><th>What it does</th></tr>
+  <tr><td><code>render</code></td><td><code>applications/render/render</code>, linked from <code>~/.local/bin/render</code></td><td>Starts Blender as a <em>transient systemd user unit</em> (<code>systemd-run --user</code>) named <code>render-&lt;name&gt;-&lt;time&gt;-&lt;id&gt;</code>. That's why jobs outlive your connection. It runs at low priority (<code>Nice=10</code>), is capped at 12 GB RAM, and writes its log to the job's output folder.</td></tr>
+  <tr><td>Watch folder</td><td><code>~/.config/systemd/user/blend-watch.path</code> + <code>blend-watch.service</code>, script <code>applications/render/blend-watch</code></td><td>The <em>path unit</em> uses <code>PathExistsGlob=…/input/*.blend</code>. systemd watches the folder through inotify, so nothing polls. When a match appears it starts the service, which submits files one by one, waiting while any <code>render-*</code> job is active, until <code>input/</code> is empty.</td></tr>
+  <tr><td><code>render.ps1</code></td><td><code>applications/render/render.ps1</code>, served at <code>/files/render.ps1</code></td><td>Windows client: <code>scp</code> up to <code>input/manual/&lt;time&gt;/</code> (a subfolder, so the watcher ignores it), <code>ssh … render submit</code>, polls <code>systemctl --user is-active</code>, then <code>scp -r</code> the output back.</td></tr>
+</table>
+<pre><code>systemctl --user status blend-watch.path        <span class="c"># is the watch folder on?</span>
+systemctl --user disable --now blend-watch.path <span class="c"># turn it off</span>
+journalctl --user -u blend-watch.service -f     <span class="c"># what it's submitting</span></code></pre>
+
+<h4>Still open</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>B4. FFmpeg</strong> to turn frame sequences into video, including NVIDIA hardware encoding (NVENC). It needs your password, so run it in a terminal: <code>sudo apt install ffmpeg</code>.</li>
+  <li>☐ <strong>B5 (optional). Upload from the browser</strong>: drag in a <code>.blend</code>, watch progress and download the frames from a web page. <strong>It needs a login first</strong>, because uploading files that the server then runs is a real permission.</li>
+  <li>☐ <strong>First real test from Windows:</strong> run <code>render.ps1</code> on one of your own scenes. It was tested on the server side, but not yet from Windows itself.</li>
+</ul>
+
+<h3>Things to know before sending files</h3>
+<ul>
+  <li><strong>Pack textures</strong> before uploading: <em>File → External Data → Pack Resources</em>. Paths like <code>C:\Users\…\wood.png</code> don't exist on Linux, and missing textures render pink.</li>
+  <li><strong>4 GB of video memory:</strong> very heavy scenes won't fit on the GTX 1650. If a job's log shows "out of memory", resubmit with <code>--device CPU</code>.</li>
+  <li><strong>A render is a long load:</strong> watch the GPU temperature on the <a href="/dashboard">dashboard</a>. It's a laptop, so keep the vents clear.</li>
+</ul>
+

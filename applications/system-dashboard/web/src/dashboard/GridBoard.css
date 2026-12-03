@@ -1,0 +1,47 @@
+.grid-board { position: relative; }
+
+.grid-board__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: transform var(--motion-settle) ease, width var(--motion-settle) ease, height var(--motion-settle) ease;
+}
+.grid-board__item.is-active {
+  transition: none;
+  z-index: 10;
+  /* box-shadow is cut off by the notch's clip-path, so the lift uses a drop-shadow filter */
+  filter: drop-shadow(var(--shadow-lifted));
+  opacity: 0.96;
+}
+
+/* Where the card will land when you let go. */
+.grid-board__placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 2px dashed var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-lg);
+  clip-path: polygon(0 0, calc(100% - var(--notch-size)) 0, 100% var(--notch-size), 100% 100%, 0 100%);
+  transition: all var(--motion-fast) ease;
+}
+
+/* Resize handle in the bottom-right corner, shown on hover. */
+.grid-board__resize {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+  background:
+    linear-gradient(135deg, transparent 0 55%, var(--color-muted) 55% 62%, transparent 62% 72%, var(--color-muted) 72% 79%, transparent 79%);
+}
+.grid-board__item:hover .grid-board__resize,
+.grid-board__item.is-active .grid-board__resize { opacity: 0.8; }
+
+/* While dragging: no text selection, keep the grab cursor everywhere. */
+body.is-dragging { user-select: none; cursor: grabbing; }
