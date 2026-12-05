@@ -3,10 +3,10 @@
 /logs/
 
 # Render inputs/outputs and test scenes (large, generated)
-/rendering/input/*
-/rendering/output/*
-/rendering/test/
-!/rendering/**/.gitkeep
+/render/cloud-render/input/*
+/render/cloud-render/output/*
+/render/cloud-render/test/
+!/render/cloud-render/**/.gitkeep
 
 # Local backups and caches
 *.bak-*

@@ -1,0 +1,83 @@
+<h2 id="windows-setup">Set up the Windows PC</h2>
+
+<h3 id="handoff">Setup and render status <span class="tag todo">Part A TODO</span> <span class="tag">Part B done</span></h3>
+
+<p><strong>Status as of 3 Dec 2026:</strong> Part B (server side) is <strong>done and tested</strong>. Part A (the Windows PC) is still <strong>to do</strong>. Do it whenever you're ready, then try <a href="#render-powershell"><code>render.ps1</code></a> on a real scene.</p>
+
+<h4>Where things stand</h4>
+<ul>
+  <li>SSH from the Windows PC to <code>ben@192.168.0.124</code> <strong>already works</strong> with the key <code>%USERPROFILE%\.ssh\id_ed25519</code>. No password login.</li>
+  <li>Blender 5.3.0 renders on the GPU with OptiX: about 2 s per 640×360 frame at 64 samples in testing.</li>
+  <li><strong>Server-side automation is live:</strong> the <code>render</code> command, the watch folder, and <code>render.ps1</code> ready to download (see <a href="#rendering">Automated Blender rendering</a>).</li>
+  <li>The Windows PC is <strong>not</strong> on Tailscale yet, so the examples use the home IP. Swap in <code>lenovo-server</code> once it is.</li>
+</ul>
+
+<h3 id="windows-checklist">Windows setup checklist</h3>
+
+<h4>Required</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>A1. Check SSH works.</strong> In PowerShell:
+<pre><code>ssh ben@192.168.0.124 hostname</code></pre>
+  It should print <code>ben-IdeaPad-Gaming-3-15ACH6</code> without asking for a password. If you see "ssh is not recognized": <em>Settings → System → Optional features → Add a feature → OpenSSH Client</em>.</li>
+  <li>☐ <strong>A2. Install Blender 5.3 on Windows</strong> from blender.org, the same version as the server. A <code>.blend</code> saved in a newer Blender may not open properly in an older one.</li>
+</ul>
+
+<h4>Recommended</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>A3. Install Tailscale</strong> (<a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>) and sign in with the same account as the server. Check it with <code>ping lenovo-server</code>. After that, the dashboard is at <code>http://lenovo-server:8765</code> from anywhere.</li>
+  <li>☐ <strong>A4. Create an SSH shortcut file</strong> at <code>C:\Users\benjamin\.ssh\config</code>, with no file extension:
+<pre><code>Host server
+    HostName 192.168.0.124
+    User ben
+    IdentityFile ~/.ssh/id_ed25519
+
+Host server-ts
+    HostName lenovo-server
+    User ben
+    IdentityFile ~/.ssh/id_ed25519</code></pre>
+  Then <code>ssh server</code> works at home and <code>ssh server-ts</code> works anywhere through Tailscale. <code>scp</code> uses the same names.</li>
+  <li>☐ <strong>A5. Allow your own PowerShell scripts to run</strong>, which is needed to <a href="#render-powershell">run <code>render.ps1</code></a>. Run once:
+<pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre></li>
+  <li>☐ <strong>A6. Back up the SSH key</strong> <code>C:\Users\benjamin\.ssh\id_ed25519</code> somewhere safe. Password login is off, so this key is how you get in. Without it you'd need Tailscale SSH or to sit at the machine.</li>
+</ul>
+
+<h4>Optional</h4>
+<ul style="list-style:none;padding-left:0">
+  <li>☐ <strong>WinSCP</strong> (winscp.net) for drag-and-drop transfers: SFTP, host <code>192.168.0.124</code>, user <code>ben</code>, with your <code>id_ed25519</code> key (let it convert the key when it asks).</li>
+  <li>☐ <strong>VS Code + "Remote - SSH"</strong>, to edit scripts on the server as if they were local.</li>
+</ul>
+
+<h2 id="server-setup">Set up the server</h2>
+
+<p>Run the setup scripts on the cloud machine. From <code>/srv/personal-server</code>, use the command for the component you need. The scripts under <code>scripts/</code> change system settings. The user-service installer is a separate entry point.</p>
+<table>
+  <tr><th>Task</th><th>Command</th><th>Prerequisites or next step</th></tr>
+  <tr><td>Headless power and Wi-Fi settings</td><td><code>sudo bash scripts/01-headless-base.sh</code></td><td>Creates the server directories and configures Docker log rotation.</td></tr>
+  <tr><td>Firewall and Tailscale hostname</td><td><code>sudo bash scripts/02-remote-access-firewall.sh</code></td><td>Verify key-based SSH from Windows first.</td></tr>
+  <tr><td>VNC for the physical screen</td><td><code>sudo bash scripts/03-x11vnc.sh</code></td><td>Uses x11vnc on localhost through an SSH tunnel.</td></tr>
+  <tr><td>Live desktop entry in xrdp</td><td><code>sudo bash scripts/04-xrdp-live-desktop.sh</code></td><td>Depends on x11vnc and an existing xrdp installation. See <a href="#todo">Known gaps</a> for the recorded status.</td></tr>
+  <tr><td>NVIDIA GPU driver</td><td><code>sudo bash scripts/05-nvidia-driver.sh</code></td><td>Reboot after installation.</td></tr>
+  <tr><td>Blender and FFmpeg</td><td><code>sudo bash scripts/06-blender.sh</code></td><td>Run after the NVIDIA driver install and reboot. See <a href="#installed">Installed software</a> for the recorded versions.</td></tr>
+  <tr><td>CPU, CUDA and OptiX render test</td><td><code>bash scripts/07-gpu-test.sh</code></td><td>Run as the normal user after the driver and Blender are ready.</td></tr>
+  <tr><td>Dashboard, render command and watch folder</td><td><code>bash install.sh</code></td><td>Run as <code>ben</code>. Python 3 with <code>psutil</code> runs the service. Node.js and npm build the site. Blender and the NVIDIA driver are needed for GPU renders. Run this again after editing a unit file.</td></tr>
+</table>
+
+<h2 id="setup">Setup history</h2>
+
+<p>Everything that changed on the machine, oldest first. Each numbered script is in <code>/srv/personal-server/scripts/</code>, writes a log to <code>logs/setup/</code> and backs up the files it changes. More detail is in <code>documentation/CHANGELOG.md</code>.</p>
+
+<table>
+  <tr><th>Step</th><th>What changed</th><th>Why</th></tr>
+  <tr><td>Inspection</td><td>Recorded the hardware and software baseline in <code>documentation/HARDWARE.md</code></td><td>To know the starting point and what the hardware can handle</td></tr>
+  <tr><td>Script 01: headless base</td><td>Lid close and idle never suspend; sleep, suspend and hibernate are masked; Wi-Fi power saving is off; installed tmux and Docker Compose; Docker log rotation; created <code>/srv/personal-server</code></td><td>A server must never fall asleep with its lid shut, and logs mustn't fill the disk</td></tr>
+  <tr><td>SSH key</td><td>Added the Windows PC's ed25519 public key to <code>~/.ssh/authorized_keys</code></td><td>SSH accepts keys only. Password login and root login are off.</td></tr>
+  <tr><td>Script 02: firewall</td><td>UFW allows everything over Tailscale and SSH/RDP from <code>192.168.0.0/24</code>. Removed the old "open to anyone" rules for 22, 3389 and 8080. Renamed the Tailscale node to <code>lenovo-server</code>.</td><td>Least exposure: only your own devices get in</td></tr>
+  <tr><td>Script 03: x11vnc</td><td>Installed x11vnc and a user service serving the physical screen on localhost:5900</td><td>To view the actual physical screen remotely</td></tr>
+  <tr><td>Script 05: NVIDIA</td><td>Installed driver 595.71.05 (open kernel modules) and <code>nvidia-prime</code> in on-demand mode, then rebooted</td><td>The default open-source <code>nouveau</code> driver can't do CUDA</td></tr>
+  <tr><td>Remote Desktop fix</td><td>Added two lines to the top of <code>/etc/xrdp/startwm.sh</code>: <code>unset DBUS_SESSION_BUS_ADDRESS</code> and <code>unset XDG_RUNTIME_DIR</code></td><td>Stops the RDP session latching onto the physical-screen session's D-Bus. That clash caused a black screen when ben was signed in at both.</td></tr>
+  <tr><td>Account cleanup</td><td>Deleted the temporary account <code>ben2</code> and its home folder</td><td><code>ben2</code> was only a workaround for the RDP clash above</td></tr>
+  <tr><td>Blender</td><td>Installed Blender 5.3.0 with <code>sudo snap install blender --classic</code></td><td>GPU rendering. <code>--classic</code> lets the snap reach the GPU and files outside your home folder.</td></tr>
+  <tr><td>Claude Code</td><td>Installed the CLI for <code>ben</code> with the official installer</td><td>AI assistant in the terminal</td></tr>
+  <tr><td>System dashboard</td><td>Created <code>applications/system-dashboard</code>, a user service, and turned on linger for <code>ben</code></td><td>Seeing what the machine is doing from a browser</td></tr>
+  <tr><td>Render automation</td><td>Installed the <code>render</code> command in <code>~/.local/bin</code> (with fixes: OptiX default, unique job names), added the <code>blend-watch</code> watch folder (systemd path unit) and wrote <code>render.ps1</code> for Windows. Tested with a 3-frame OptiX render and two files dropped at once.</td><td>Send renders from Windows without sitting at the server</td></tr>
+</table>

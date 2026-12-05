@@ -25,9 +25,9 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -q ffmpeg
 loginctl enable-linger "$OWNER"
 
 # render command
-chmod 0755 /srv/personal-server/applications/render/render
-ln -sf /srv/personal-server/applications/render/render /usr/local/bin/render
-chown -R "$OWNER:$OWNER" /srv/personal-server/rendering /srv/personal-server/applications
+chmod 0755 /srv/personal-server/render/cloud-render/render
+ln -sf /srv/personal-server/render/cloud-render/render /usr/local/bin/render
+chown -R "$OWNER:$OWNER" /srv/personal-server/render /srv/personal-server/applications
 
 echo "== VERIFY"
 /snap/bin/blender --version | head -1

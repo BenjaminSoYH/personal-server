@@ -32,8 +32,8 @@ param(
   [switch]$NoWait
 )
 $ErrorActionPreference = "Stop"
-$Remote = "/srv/personal-server/rendering"
-$RenderCmd = "/srv/personal-server/applications/render/render"
+$Remote = "/srv/personal-server/render/cloud-render"
+$RenderCmd = "/srv/personal-server/render/cloud-render/render"
 
 if (-not (Test-Path -LiteralPath $Blend)) { throw "File not found: $Blend" }
 $Name = [IO.Path]::GetFileName($Blend)

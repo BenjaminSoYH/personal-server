@@ -10,7 +10,7 @@
 #   render out                  # show the output folder
 set -euo pipefail
 BLENDER=/snap/bin/blender
-ROOT=/srv/personal-server/rendering
+ROOT=/srv/personal-server/render/cloud-render
 OUT="$ROOT/output"
 
 usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }

@@ -5,7 +5,7 @@
 # Usage: bash 07-gpu-test.sh
 set -uo pipefail
 B=/snap/bin/blender
-T=/srv/personal-server/rendering/test
+T=/srv/personal-server/render/cloud-render/test
 STAMP=$(date +%Y%m%d-%H%M%S)
 RES=/srv/personal-server/logs/setup/gpu-test-$STAMP.txt
 mkdir -p "$T"

@@ -1,0 +1,106 @@
+/* Global styles. Every colour, radius and size comes from src/theme/tokens.js
+   through the CSS variables that applyTheme() sets on :root. */
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  /* anchor links land below the sticky navbar */
+  scroll-padding-top: calc(var(--layout-nav-height) + var(--space-md));
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  line-height: var(--font-line-height);
+}
+
+a { color: var(--color-accent); }
+
+code, kbd {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--color-code-inline);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+}
+
+h1 { font-size: var(--font-h1); margin: 0 0 4px; line-height: 1.25; }
+
+.muted { color: var(--color-muted); }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); }
+.err { color: var(--color-bad); }
+
+/* ---------- Page shells ---------- */
+
+/* Reading-width page (home). */
+.page {
+  max-width: calc(var(--layout-content-width) + 2 * var(--space-xl));
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-xl) 80px;
+}
+
+/* Full-width page on the grey canvas (dashboard). */
+.page--wide {
+  max-width: var(--layout-wide-width);
+  padding: var(--space-lg) var(--space-lg) var(--space-xl);
+}
+.page-canvas { background: var(--color-canvas); min-height: calc(100vh - var(--layout-nav-height)); }
+
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); margin-bottom: var(--space-lg); }
+.page-head__text { flex: 1; min-width: 240px; }
+.page-head__lead { font-size: var(--font-h3); color: var(--color-muted); margin: 6px 0 0; }
+.page-head__actions { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+
+.section-title {
+  font-size: var(--font-h2);
+  margin: var(--space-xl) 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* ---------- Buttons and inputs ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: var(--font-small);
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
+}
+.btn:hover { background: var(--color-hover); }
+.btn--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.btn--primary:hover { background: var(--color-accent-hover); }
+
+.input {
+  font: inherit;
+  font-size: var(--font-small);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  padding: 5px 10px;
+  width: 240px;
+  max-width: 100%;
+}
+.input:focus { outline: 2px solid var(--color-accent-soft); border-color: var(--color-accent); }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 860px) {
+  .page { padding: var(--space-lg) 18px 60px; }
+  .page--wide { padding: var(--space-md) 12px var(--space-lg); }
+}

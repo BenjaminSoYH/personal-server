@@ -1,7 +1,7 @@
 [Unit]
-Description=Submit .blend files from rendering/input to the render queue, one at a time
+Description=Submit .blend files from render/cloud-render/input to the render queue, one at a time
 
 [Service]
 Type=oneshot
-ExecStart=/srv/personal-server/applications/render/blend-watch
+ExecStart=/srv/personal-server/render/cloud-render/blend-watch
 TimeoutStartSec=infinity

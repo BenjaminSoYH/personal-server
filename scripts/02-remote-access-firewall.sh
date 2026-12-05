@@ -19,7 +19,7 @@ exec > >(tee -a "$LOG") 2>&1
 echo "== 02-remote-access-firewall $STAMP"
 
 # ---- 0. Fix ownership left by script 01 ----
-chown "$OWNER:$OWNER" "$ROOT/rendering" "$ROOT/rendering/input" "$ROOT/rendering/output"
+chown "$OWNER:$OWNER" "$ROOT/render/cloud-render" "$ROOT/render/cloud-render/input" "$ROOT/render/cloud-render/output"
 chown -R "$OWNER:$OWNER" "$ROOT/logs"
 
 # ---- 1. Backup firewall state ----

@@ -1,0 +1,52 @@
+<h2 id="hosting">Website hosting</h2>
+
+<p><strong>The frontend</strong> is a React app in <code>web/</code>, built with Vite. <code>npm run build</code> turns it into plain static files in <code>web/dist/</code>, and <code>server.py</code> serves those for every page (<code>/</code>, <code>/dashboard</code>, <code>/docs</code>). The browser then switches between pages without reloading. Each page polls the API at its own rate (stats every 2 s, processes every 3 s, services and ports every 15 s) and draws the small history graphs as SVG from the last 60 samples kept in memory. React escapes everything it puts into the page, so process command lines can't inject HTML.</p>
+
+<h3 id="frontend-code">Where the frontend code lives</h3>
+
+<table>
+  <tr><th style="width:240px">File or folder</th><th>What it holds</th></tr>
+  <tr><td><code>src/theme/tokens.js</code></td><td>Every visual setting: colours, corner radii, the card notch size, fonts, spacing and the dashboard grid. They become CSS variables such as <code>--color-accent</code>. Change a value here and the whole site follows. <code>darkOverrides</code> at the bottom holds the dark-mode colours, used when the sun/moon switch at the top left of the navbar is set to dark. The choice is saved per browser, and a first visit follows the system setting.</td></tr>
+  <tr><td><code>src/components/layout/Navbar.jsx</code></td><td>The navbar at the top of every page. Its <code>PAGES</code> list sets the links.</td></tr>
+  <tr><td><code>src/components/ui/</code></td><td>Reusable pieces: <code>Card</code> (the notched panel), <code>Stat</code>, <code>Sparkline</code>, <code>ProcessPie</code> (ring chart split by program, with the hover list), <code>ThemeToggle</code>, <code>Bar</code>, <code>KeyValue</code>, <code>DataTable</code>, <code>Pill</code>, <code>Chip</code>, <code>StatusDot</code>.</td></tr>
+  <tr><td><code>src/dashboard/</code></td><td>The draggable grid (<code>GridBoard.jsx</code>, <code>gridLayout.js</code>), the cards' starting positions (<code>defaultLayout.js</code>) and the card contents (<code>widgets.jsx</code>).</td></tr>
+  <tr><td><code>src/pages/</code></td><td>One file per page: <code>Home</code>, <code>Dashboard</code>, <code>Wiki</code>.</td></tr>
+  <tr><td><code>src/content/wiki/</code></td><td>Wiki topic files. <code>src/pages/Wiki.jsx</code> registers the topics and builds the sidebar from their headings. After editing a topic, run <code>npm run build</code> in <code>web/</code> and refresh the browser.</td></tr>
+  <tr><td><code>src/hooks/usePoll.js</code></td><td>Fetches an API endpoint on a timer. It pauses while the tab is hidden.</td></tr>
+</table>
+
+<h3 id="dash-ops">Run and manage the service</h3>
+<p>The dashboard is a <strong>systemd user service</strong>. systemd is Linux's service manager. A <em>user</em> service belongs to <code>ben</code> rather than the whole system, so managing it needs no <code>sudo</code>. <strong>Lingering</strong> is on for <code>ben</code> (<code>loginctl enable-linger ben</code>), so ben's services start at boot and keep running when nobody is signed in.</p>
+<pre><code>systemctl --user status system-dashboard      <span class="c"># is it running?</span>
+systemctl --user restart system-dashboard     <span class="c"># restart after editing the code</span>
+systemctl --user stop system-dashboard        <span class="c"># stop it for now</span>
+systemctl --user disable --now system-dashboard  <span class="c"># stop it and don't start it at boot</span>
+journalctl --user -u system-dashboard -f      <span class="c"># follow its log output</span></code></pre>
+
+<p>The unit file is at <code>~/.config/systemd/user/system-dashboard.service</code>:</p>
+<pre><code>[Unit]
+Description=System dashboard (read-only web view of this machine, tailnet only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /srv/personal-server/applications/system-dashboard/server.py
+Restart=always      <span class="c"># if it crashes, systemd starts it again…</span>
+RestartSec=5        <span class="c"># …after 5 seconds</span>
+
+[Install]
+WantedBy=default.target   <span class="c"># start with ben's service manager (at boot, thanks to linger)</span></code></pre>
+
+<p><strong>Starting before Tailscale is up:</strong> at boot, Tailscale may not have its IP yet. The server then serves on localhost only and exits after 60 seconds on purpose. systemd restarts it, and the next start picks up the Tailscale address.</p>
+
+<p><strong>Settings:</strong> the port comes from the environment variable <code>DASH_PORT</code> (default <code>8765</code>). To change it, add <code>Environment=DASH_PORT=9000</code> under <code>[Service]</code>, then run <code>systemctl --user daemon-reload &amp;&amp; systemctl --user restart system-dashboard</code>.</p>
+
+<h3 id="dash-extend">Change the dashboard</h3>
+<p><code>server.py</code> is short and split into one function per endpoint. To add a new piece of data:</p>
+<ol class="steps">
+  <li>Write a function in <code>server.py</code> that returns a dict or list. It must be JSON-serializable.</li>
+  <li>Register it in the <code>ROUTES</code> dictionary, for example <code>"/api/battery": battery</code>.</li>
+  <li>In <code>web/src/pages/Dashboard.jsx</code>, add <code>usePoll("/api/battery", 5000)</code> and an entry to the <code>cards</code> list. Give it a starting place in <code>web/src/dashboard/defaultLayout.js</code>. Saved layouts pick up new cards automatically, at the bottom.</li>
+  <li>Restart the backend: <code>systemctl --user restart system-dashboard</code>.</li>
+  <li>Rebuild the frontend: <code>cd /srv/personal-server/applications/system-dashboard/web &amp;&amp; npm run build</code>, then refresh the browser. While working on it, <code>npm run dev</code> gives a hot-reloading copy on <code>http://127.0.0.1:5173</code> that uses the real API.</li>
+</ol>
+<div class="warn"><p><strong>If you add actions</strong> (stopping processes, restarting services), the dashboard stops being harmless. Add authentication first: anyone on the tailnet could otherwise press the buttons. Also use <code>POST</code> for anything that changes state, never <code>GET</code>.</p></div>

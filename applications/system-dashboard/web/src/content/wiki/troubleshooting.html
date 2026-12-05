@@ -1,0 +1,28 @@
+<h2 id="trouble">Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>Try this</th></tr>
+  <tr><td>The dashboard doesn't load from the tailnet</td><td>On the server: <code>systemctl --user status system-dashboard</code>, then <code>curl -I http://127.0.0.1:8765</code>. If localhost works but the tailnet doesn't, check <code>tailscale status</code> on both devices and restart the service.</td></tr>
+  <tr><td><code>lenovo-server</code> doesn't resolve</td><td>Use <code>100.67.93.14</code>. Check that MagicDNS is on in the Tailscale admin console.</td></tr>
+  <tr><td>Remote Desktop shows a black screen or drops straight away</td><td>Sign out of ben at the physical screen (sign out, not lock), then reconnect. Check <code>head -4 /etc/xrdp/startwm.sh</code> still shows the two <code>unset</code> lines.</td></tr>
+  <tr><td>The browser won't open over RDP</td><td>It's already open on the physical screen. Close it there.</td></tr>
+  <tr><td>SSH says "Permission denied (publickey)"</td><td>The computer you're on doesn't have an authorized key. Add its public key to <code>~/.ssh/authorized_keys</code>.</td></tr>
+  <tr><td>The GPU shows 0% while rendering</td><td>Blender is rendering on the CPU. Check <em>Preferences → Cycles Render Devices</em> and <em>Render Properties → Device = GPU Compute</em>, or pass <code>--cycles-device OPTIX</code>.</td></tr>
+  <tr><td><code>nvidia-smi</code> fails after an update</td><td>A kernel update may need the matching NVIDIA module. Run <code>sudo apt install --reinstall linux-modules-nvidia-595-open-$(uname -r)</code>, then reboot.</td></tr>
+  <tr><td>The machine is unreachable after a power cut</td><td>It has no battery, so it turned off. Press the power button. Check the BIOS for an "auto power-on with AC" option.</td></tr>
+</table>
+
+<h2 id="todo">Known gaps and to-do</h2>
+<table>
+  <tr><th>Item</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Windows PC setup</td><td><span class="tag todo">to do</span></td><td>Tailscale, Blender 5.3, SSH config and more. See the <a href="#windows-checklist">Windows setup checklist</a>.</td></tr>
+  <tr><td>Blender render automation</td><td><span class="tag">done</span></td><td>The <code>render</code> command, watch folder and <code>render.ps1</code>. See the <a href="#rendering">Automated Blender rendering</a>.</td></tr>
+  <tr><td>Upgrade Ubuntu</td><td><span class="tag todo">important</span></td><td>Ubuntu 25.10 is an interim release whose 9 months of support ended around July 2026, so it no longer gets security updates. Upgrade to 26.04 LTS: <code>sudo do-release-upgrade</code>. Back up first.</td></tr>
+  <tr><td>FFmpeg</td><td><span class="tag todo">not installed</span></td><td>Needs <code>sudo apt install ffmpeg</code>. See the <a href="#render-gaps">Open render tasks</a>.</td></tr>
+  <tr><td>"Live desktop" RDP entry</td><td><span class="tag todo">not active</span></td><td>Script 04 should have added an xrdp login option that mirrors the physical screen, but it isn't in <code>/etc/xrdp/xrdp.ini</code>. x11vnc does run, on localhost:5900, through an SSH tunnel.</td></tr>
+  <tr><td>Wired network</td><td><span class="tag todo">recommended</span></td><td>The USB Wi-Fi adapter is the least reliable part. Plugging in the Ethernet port would make it sturdier.</td></tr>
+  <tr><td>Lid-closed test</td><td><span class="tag todo">to check</span></td><td>Close the lid with no monitor attached and confirm the server stays reachable.</td></tr>
+  <tr><td>Remote Desktop fix</td><td><span class="tag">done</span></td><td>Applied, and the duplicate lines were removed.</td></tr>
+  <tr><td>Remove <code>ben2</code></td><td><span class="tag">done</span></td><td>Deleted with <code>deluser --remove-home</code>.</td></tr>
+  <tr><td>Blender install</td><td><span class="tag">done</span></td><td>Version 5.3.0.</td></tr>
+  <tr><td>Dashboard</td><td><span class="tag">done</span></td><td>Running at boot through linger. The home page is at <code>/</code>, the dashboard at <code>/dashboard</code>.</td></tr>
+</table>
