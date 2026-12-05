@@ -50,7 +50,7 @@ export default function Renders() {
           </div>
           <div className="page-head__actions">
             {data && (
-              <span className="rd-watch" title="The watch folder renders any .blend dropped into rendering/input">
+              <span className="rd-watch" title="The watch folder renders any .blend dropped into render/cloud-render/input">
                 Watch folder <Pill tone={data.watcher.path === "active" ? "ok" : "bad"}>{data.watcher.path === "active" ? (data.watcher.service === "active" || data.watcher.service === "activating" ? "working" : "watching") : "off"}</Pill>
               </span>
             )}
@@ -67,7 +67,7 @@ export default function Renders() {
             <Stat value={running.length ? running[0].name : "Idle"} meta={running.length ? `${running[0].frames_done} of ${running[0].total_frames ?? "?"} frames · ${running[0].engine ?? ""}` : "Nothing in progress"} tone={running.length ? "" : ""} />
           </Card>
           <Card title="Waiting in queue">
-            <Stat value={data ? data.queue.length : "–"} unit={data?.queue.length === 1 ? "file" : "files"} meta={data?.queue[0] ? `next: ${data.queue[0].name}` : "Drop a .blend in rendering/input"} />
+            <Stat value={data ? data.queue.length : "–"} unit={data?.queue.length === 1 ? "file" : "files"} meta={data?.queue[0] ? `next: ${data.queue[0].name}` : "Drop a .blend in render/cloud-render/input"} />
           </Card>
           <Card title="Finished today">
             <Stat value={doneToday.length} unit={doneToday.length === 1 ? "job" : "jobs"} meta={`${doneToday.reduce((s, j) => s + j.frames_done, 0)} frames · ${jobs.length} jobs in total`} />
@@ -91,7 +91,7 @@ export default function Renders() {
               <IdleIcon />
               <div>
                 <b>Nothing is rendering right now.</b>
-                <p className="muted">Drop a <code>.blend</code> file into <code>{data?.paths.input ?? "rendering/input"}</code>, run <code>render.ps1</code> on Windows, or use <code>render submit</code> over SSH. See <a href="#how">how to render</a> below.</p>
+                <p className="muted">Drop a <code>.blend</code> file into <code>{data?.paths.input ?? "render/cloud-render/input"}</code>, run <code>render.ps1</code> on Windows, or use <code>render submit</code> over SSH. See <a href="#how">how to render</a> below.</p>
               </div>
             </div>
           </Card>
@@ -326,7 +326,7 @@ function HowTo({ paths }) {
       <div id="how" className="rd-how__grid">
         <div>
           <h3>Watch folder</h3>
-          <p className="muted">Copy a <code>.blend</code> into <code>{paths?.input ?? "rendering/input"}</code>. Files render one at a time, oldest first. Settings come from the file name:</p>
+          <p className="muted">Copy a <code>.blend</code> into <code>{paths?.input ?? "render/cloud-render/input"}</code>. Files render one at a time, oldest first. Settings come from the file name:</p>
           <ul className="rd-small">
             <li><code>scene.blend</code>: frame 1 on OptiX</li>
             <li><code>scene.f12.blend</code>: frame 12</li>
@@ -343,7 +343,7 @@ function HowTo({ paths }) {
         <div>
           <h3>Over SSH</h3>
           <pre className="rd-log">{"render submit --frames 1-250 scene.blend\nrender list\nrender log <job>\nrender cancel <job>"}</pre>
-          <p className="rd-small muted">Output goes to <code>{paths?.output ?? "rendering/output"}/&lt;job&gt;/</code>.</p>
+          <p className="rd-small muted">Output goes to <code>{paths?.output ?? "render/cloud-render/output"}/&lt;job&gt;/</code>.</p>
         </div>
       </div>
     </Card>

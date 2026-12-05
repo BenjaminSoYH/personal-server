@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # blend-watch — the watch folder. Started by blend-watch.path whenever a *.blend sits in
-# /srv/personal-server/rendering/input. Submits them to `render` ONE AT A TIME (the GTX 1650
+# /srv/personal-server/render/cloud-render/input. Submits them to `render` ONE AT A TIME (the GTX 1650
 # has 4 GB of VRAM, so two GPU renders at once would likely fail), and keeps going until the
 # folder is empty.
 #
@@ -10,10 +10,10 @@
 #   scene.f1-250.blend        -> frames 1 to 250
 #   scene.cpu.blend / .cuda.  -> device CPU / CUDA (combine: scene.f1-50.cuda.blend)
 set -uo pipefail
-ROOT=/srv/personal-server/rendering
+ROOT=/srv/personal-server/render/cloud-render
 IN=$ROOT/input
 QUEUED=$IN/queued
-RENDER=/srv/personal-server/applications/render/render
+RENDER=/srv/personal-server/render/cloud-render/render
 mkdir -p "$QUEUED"
 
 gpu_busy() {  # any render job still running?

@@ -111,7 +111,7 @@
   <tr><td><strong>UFW firewall</strong></td><td>-</td><td>Blocks all incoming traffic except from your tailnet and SSH/RDP from the home network.</td><td><code>sudo ufw status verbose</code></td></tr>
   <tr><td><strong>NVIDIA driver</strong></td><td>595.71.05 (open)</td><td>Lets the GTX 1650 do CUDA/OptiX compute. PRIME is set to <em>on-demand</em>, so the AMD chip drives the screen and the NVIDIA card powers up only when needed.</td><td><code>nvidia-smi</code></td></tr>
   <tr><td><strong>Blender</strong></td><td>5.3.0 (snap)</td><td>3D creation and rendering, set up to render on the GPU.</td><td><code>blender --version</code></td></tr>
-  <tr><td><strong>Render automation</strong></td><td>-</td><td>The <code>render</code> job command, a watch folder that renders any <code>.blend</code> dropped into <code>rendering/input</code>, and the Windows script <code>render.ps1</code>. See <a href="#handoff">section 10, Part B</a>.</td><td><code>render list</code></td></tr>
+  <tr><td><strong>Render automation</strong></td><td>-</td><td>The <code>render</code> job command, a watch folder that renders any <code>.blend</code> dropped into <code>render/cloud-render/input</code>, and the Windows script <code>render.ps1</code>. See <a href="#handoff">section 10, Part B</a>.</td><td><code>render list</code></td></tr>
   <tr><td><strong>Docker + Compose v2</strong></td><td>28.2 / 2.40</td><td>Container runtime. Log rotation is set to 10 MB × 3 files per container. No containers run yet.</td><td><code>docker ps</code></td></tr>
   <tr><td><strong>tmux</strong></td><td>3.5a</td><td>Terminal multiplexer: keeps long jobs running after you disconnect.</td><td><code>tmux ls</code></td></tr>
   <tr><td><strong>Python</strong></td><td>3.13.7</td><td>System Python with <code>psutil</code> 7.0, which the dashboard uses. There's also a virtual environment at <code>~/myenv</code> (Jupyter).</td><td><code>python3 --version</code></td></tr>
@@ -123,11 +123,14 @@
 <p>Server files live under <code>/srv/personal-server/</code>:</p>
 <pre><code>/srv/personal-server/
 ├── applications/
-│   ├── system-dashboard/   <span class="c"># server.py (API + serves the site) and web/ (the React site)</span>
-│   └── render/             <span class="c"># render (job command), blend-watch (watch folder), render.ps1 (Windows)</span>
+│   └── system-dashboard/   <span class="c"># server.py (API + serves the site) and web/ (the React site)</span>
+├── render/
+│   ├── cloud-render/       <span class="c"># render (job command), blend-watch (watch folder), renders.py, client/render.ps1, input/, output/</span>
+│   ├── crystal-render/     <span class="c"># jobs.py (video job queue); the crystal PC side is not set up yet</span>
+│   ├── local-render/       <span class="c"># placeholder: rendering on the PC you are sitting at</span>
+│   └── tools/              <span class="c"># placeholder: code shared by the three</span>
 ├── documentation/          <span class="c"># Markdown notes: HARDWARE, ACCESS, SECURITY, CHANGELOG, PROGRESS</span>
 ├── scripts/                <span class="c"># numbered setup scripts 01–07 (run with sudo)</span>
-├── rendering/input, output <span class="c"># put .blend files in input, renders go to output</span>
 ├── logs/setup/             <span class="c"># output of every setup script</span>
 ├── backups/config/         <span class="c"># copies of config files taken before each change (root only)</span>
 └── docker/, models/, datasets/, workspaces/, agents/, shared/   <span class="c"># empty, for later</span></code></pre>
@@ -283,7 +286,7 @@ WantedBy=default.target   <span class="c"># start with ben's service manager (at
 <p>Blender can render without opening a window. Run it inside <code>tmux</code> so it keeps going if your SSH connection drops:</p>
 <pre><code>tmux new -s render                       <span class="c"># start a tmux session called "render"</span>
 
-cd /srv/personal-server/rendering
+cd /srv/personal-server/render/cloud-render
 blender -b input/scene.blend \
         -o output/scene_#### -F PNG \
         -f 1 \
@@ -301,8 +304,8 @@ blender -b input/scene.blend \
 </table>
 <p>While it renders, watch the <strong>GPU</strong> card on the <a href="/dashboard">dashboard</a>. Usage should climb toward 100%, and Blender should appear in the process list with GPU memory next to it. You can also run <code>watch -n1 nvidia-smi</code> in a second terminal.</p>
 <p>Copy files to and from the server over SFTP (WinSCP or FileZilla on Windows) with your SSH key, or with <code>scp</code>:</p>
-<pre><code>scp scene.blend ben@lenovo-server:/srv/personal-server/rendering/input/
-scp "ben@lenovo-server:/srv/personal-server/rendering/output/*.png" .</code></pre>
+<pre><code>scp scene.blend ben@lenovo-server:/srv/personal-server/render/cloud-render/input/
+scp "ben@lenovo-server:/srv/personal-server/render/cloud-render/output/*.png" .</code></pre>
 
 <!-- ============================================================ -->
 <h2 id="setup">6. Setup history</h2>
@@ -429,13 +432,13 @@ Host server-ts
   <text x="75" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">Windows PC</text>
   <text x="75" y="90" text-anchor="middle" font-size="12" fill="#5f6673">render.ps1 / WinSCP</text>
   <rect x="215" y="40" width="160" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
-  <text x="295" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">rendering/input</text>
+  <text x="295" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">render/cloud-render/input</text>
   <text x="295" y="90" text-anchor="middle" font-size="12" fill="#5f6673">watch folder, 1 at a time</text>
   <rect x="445" y="40" width="160" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
   <text x="525" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">render submit</text>
   <text x="525" y="90" text-anchor="middle" font-size="12" fill="#5f6673">job on the GTX 1650</text>
   <rect x="675" y="40" width="140" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
-  <text x="745" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">rendering/output</text>
+  <text x="745" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">render/cloud-render/output</text>
   <text x="745" y="90" text-anchor="middle" font-size="12" fill="#5f6673">frames + render.log</text>
   <line x1="147" y1="75" x2="213" y2="75" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr2)"/>
   <text x="180" y="66" text-anchor="middle" font-size="11" fill="#5f6673">upload</text>
@@ -450,7 +453,7 @@ Host server-ts
 <h4>Way 1: one command from Windows (<code>render.ps1</code>)</h4>
 <ol class="steps">
   <li>Get the script onto the PC. From PowerShell, at home:
-<pre><code>scp ben@192.168.0.124:/srv/personal-server/applications/render/render.ps1 .</code></pre>
+<pre><code>scp ben@192.168.0.124:/srv/personal-server/render/cloud-render/client/render.ps1 .</code></pre>
   Or download it from <a href="/files/render.ps1">/files/render.ps1</a> (on the tailnet or in Remote Desktop).</li>
   <li>Allow your own scripts once (A5): <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>. If Windows still blocks the downloaded file, run <code>Unblock-File .\render.ps1</code>.</li>
   <li>Render:
@@ -463,7 +466,7 @@ Host server-ts
 </ol>
 
 <h4>Way 2: drop the file in the watch folder</h4>
-<p>Copy any <code>.blend</code> into <code>/srv/personal-server/rendering/input/</code>, with WinSCP or <code>scp</code>, and it renders by itself. Settings go in the file name:</p>
+<p>Copy any <code>.blend</code> into <code>/srv/personal-server/render/cloud-render/input/</code>, with WinSCP or <code>scp</code>, and it renders by itself. Settings go in the file name:</p>
 <table>
   <tr><th>File name</th><th>Renders</th></tr>
   <tr><td><code>scene.blend</code></td><td>Frame 1 on the GPU (OptiX)</td></tr>
@@ -472,8 +475,8 @@ Host server-ts
   <tr><td><code>scene.cpu.blend</code>, <code>scene.cuda.blend</code></td><td>On the CPU, or with CUDA instead of OptiX</td></tr>
   <tr><td><code>scene.f1-50.cuda.blend</code></td><td>Both combined</td></tr>
 </table>
-<pre><code>scp scene.f1-250.blend ben@192.168.0.124:/srv/personal-server/rendering/input/</code></pre>
-<p>Files render <strong>one at a time</strong>, oldest first. The GPU has 4 GB of video memory, so two at once would likely fail. A file waits until its upload has finished, which it detects when the size stops changing for 3 s, then moves to <code>input/queued/&lt;time&gt;/</code> and becomes a job. The frames appear in <code>rendering/output/render-&lt;name&gt;-&lt;time&gt;-&lt;id&gt;/</code>.</p>
+<pre><code>scp scene.f1-250.blend ben@192.168.0.124:/srv/personal-server/render/cloud-render/input/</code></pre>
+<p>Files render <strong>one at a time</strong>, oldest first. The GPU has 4 GB of video memory, so two at once would likely fail. A file waits until its upload has finished, which it detects when the size stops changing for 3 s, then moves to <code>input/queued/&lt;time&gt;/</code> and becomes a job. The frames appear in <code>render/cloud-render/output/render-&lt;name&gt;-&lt;time&gt;-&lt;id&gt;/</code>.</p>
 
 <h4>Way 3: by hand over SSH</h4>
 <pre><code>render submit --frames 1-250 /path/to/scene.blend   <span class="c"># --device OPTIX (default) | CUDA | CPU</span>
@@ -485,9 +488,9 @@ render out             <span class="c"># list the output folders</span></code></
 <h4>How it's built</h4>
 <table>
   <tr><th>Piece</th><th>File</th><th>What it does</th></tr>
-  <tr><td><code>render</code></td><td><code>applications/render/render</code>, linked from <code>~/.local/bin/render</code></td><td>Starts Blender as a <em>transient systemd user unit</em> (<code>systemd-run --user</code>) named <code>render-&lt;name&gt;-&lt;time&gt;-&lt;id&gt;</code>. That's why jobs outlive your connection. It runs at low priority (<code>Nice=10</code>), is capped at 12 GB RAM, and writes its log to the job's output folder.</td></tr>
-  <tr><td>Watch folder</td><td><code>~/.config/systemd/user/blend-watch.path</code> + <code>blend-watch.service</code>, script <code>applications/render/blend-watch</code></td><td>The <em>path unit</em> uses <code>PathExistsGlob=…/input/*.blend</code>. systemd watches the folder through inotify, so nothing polls. When a match appears it starts the service, which submits files one by one, waiting while any <code>render-*</code> job is active, until <code>input/</code> is empty.</td></tr>
-  <tr><td><code>render.ps1</code></td><td><code>applications/render/render.ps1</code>, served at <code>/files/render.ps1</code></td><td>Windows client: <code>scp</code> up to <code>input/manual/&lt;time&gt;/</code> (a subfolder, so the watcher ignores it), <code>ssh … render submit</code>, polls <code>systemctl --user is-active</code>, then <code>scp -r</code> the output back.</td></tr>
+  <tr><td><code>render</code></td><td><code>render/cloud-render/render</code>, linked from <code>~/.local/bin/render</code></td><td>Starts Blender as a <em>transient systemd user unit</em> (<code>systemd-run --user</code>) named <code>render-&lt;name&gt;-&lt;time&gt;-&lt;id&gt;</code>. That's why jobs outlive your connection. It runs at low priority (<code>Nice=10</code>), is capped at 12 GB RAM, and writes its log to the job's output folder.</td></tr>
+  <tr><td>Watch folder</td><td><code>~/.config/systemd/user/blend-watch.path</code> + <code>blend-watch.service</code>, script <code>render/cloud-render/blend-watch</code></td><td>The <em>path unit</em> uses <code>PathExistsGlob=…/input/*.blend</code>. systemd watches the folder through inotify, so nothing polls. When a match appears it starts the service, which submits files one by one, waiting while any <code>render-*</code> job is active, until <code>input/</code> is empty.</td></tr>
+  <tr><td><code>render.ps1</code></td><td><code>render/cloud-render/client/render.ps1</code>, served at <code>/files/render.ps1</code></td><td>Windows client: <code>scp</code> up to <code>input/manual/&lt;time&gt;/</code> (a subfolder, so the watcher ignores it), <code>ssh … render submit</code>, polls <code>systemctl --user is-active</code>, then <code>scp -r</code> the output back.</td></tr>
 </table>
 <pre><code>systemctl --user status blend-watch.path        <span class="c"># is the watch folder on?</span>
 systemctl --user disable --now blend-watch.path <span class="c"># turn it off</span>

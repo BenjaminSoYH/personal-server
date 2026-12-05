@@ -1,11 +1,11 @@
 """Render jobs, the watch-folder queue and Blender processes, for the dashboard's Renders page.
 
 Read-only. Everything comes from the files the `render` command and the watch folder already
-write (see /srv/personal-server/applications/render/):
+write (see /srv/personal-server/render/cloud-render/):
 
-    rendering/output/<job>/render.log   Blender's log for one job
-    rendering/output/<job>/frame_####.png
-    rendering/input/*.blend             waiting for the watch folder
+    render/cloud-render/output/<job>/render.log   Blender's log for one job
+    render/cloud-render/output/<job>/frame_####.png
+    render/cloud-render/input/*.blend             waiting for the watch folder
     systemctl --user list-units 'render-*'   which jobs are running right now
 """
 import re
@@ -14,7 +14,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path("/srv/personal-server/rendering")
+ROOT = Path("/srv/personal-server/render/cloud-render")
 OUT = ROOT / "output"
 IN = ROOT / "input"
 

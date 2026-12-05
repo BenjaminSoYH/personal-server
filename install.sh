@@ -7,8 +7,8 @@ UNITS="$HOME/.config/systemd/user"
 mkdir -p "$UNITS" "$HOME/.local/bin"
 
 install -m 0644 "$ROOT"/systemd/user/*.service "$ROOT"/systemd/user/*.path "$UNITS/"
-chmod +x "$ROOT/applications/render/render" "$ROOT/applications/render/blend-watch"
-ln -sf "$ROOT/applications/render/render" "$HOME/.local/bin/render"
+chmod +x "$ROOT/render/cloud-render/render" "$ROOT/render/cloud-render/blend-watch"
+ln -sf "$ROOT/render/cloud-render/render" "$HOME/.local/bin/render"
 
 loginctl enable-linger "$USER" || echo "note: enabling linger failed; run: sudo loginctl enable-linger $USER"
 systemctl --user daemon-reload

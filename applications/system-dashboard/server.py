@@ -23,6 +23,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,8 +32,13 @@ from urllib.parse import parse_qs
 
 import psutil
 
-import jobs
-import renders
+# Render code lives outside this folder: render/cloud-render (this machine) and render/crystal-render (job queue)
+REPO = Path(__file__).resolve().parents[2]
+for _d in ("cloud-render", "crystal-render"):
+    sys.path.insert(0, str(REPO / "render" / _d))
+
+import jobs  # noqa: E402
+import renders  # noqa: E402
 
 PORT = int(os.environ.get("DASH_PORT", "8765"))
 HERE = Path(__file__).resolve().parent
@@ -375,7 +381,7 @@ POSTS = {
 }
 APPS = Path("/srv/personal-server/applications")
 DOWNLOADS = {  # served as attachments
-    "/files/render.ps1": APPS / "render" / "render.ps1",
+    "/files/render.ps1": REPO / "render" / "cloud-render" / "client" / "render.ps1",
     "/files/worker.py": APPS / "jobs-worker" / "worker.py",
     "/files/install-worker.ps1": APPS / "jobs-worker" / "install-worker.ps1",
 }
