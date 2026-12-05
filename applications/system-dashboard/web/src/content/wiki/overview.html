@@ -1,0 +1,28 @@
+<p class="lead">A Lenovo gaming laptop turned into a headless home server. It runs Linux, you reach it remotely over SSH or Remote Desktop, it renders with Blender on its NVIDIA GPU, and it serves a live web dashboard of its own resources.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>The machine sits at home with its lid closed and no screen attached. You use it from your Windows PC. Everything has been set up so it stays on, stays reachable and stays private.</p>
+
+<div class="cards">
+  <div class="cardx"><h4>Always on</h4><p>Closing the lid and going idle never put it to sleep, and Wi-Fi power saving is off so the connection doesn't drop.</p></div>
+  <div class="cardx"><h4>Reachable remotely</h4><p>SSH and Remote Desktop work from the home network, and from anywhere through Tailscale.</p></div>
+  <div class="cardx"><h4>Private</h4><p>The firewall blocks everything from the internet. Only your home network and your own Tailscale devices get in.</p></div>
+  <div class="cardx"><h4>GPU ready</h4><p>The NVIDIA driver is installed and Blender is set up to render with CUDA/OptiX on the GTX 1650.</p></div>
+  <div class="cardx"><h4>Self-monitoring</h4><p>A small Python web service shows CPU, memory, GPU, temperatures, disks, processes and services live.</p></div>
+  <div class="cardx"><h4>One account</h4><p>Everything runs as the user <code>ben</code>. The temporary second account <code>ben2</code> has been deleted.</p></div>
+</div>
+
+<h3 id="hardware">Machine at a glance</h3>
+<table>
+  <tr><th style="width:200px">Item</th><th>Value</th></tr>
+  <tr><td>Model</td><td>Lenovo IdeaPad Gaming 3 15ACH6</td></tr>
+  <tr><td>CPU</td><td>AMD Ryzen 5 5600H: 6 cores / 12 threads, up to 4.28 GHz</td></tr>
+  <tr><td>Memory</td><td>24 GB installed, about 19 GB usable (the integrated GPU reserves 4 GB), plus an 8 GB swap file</td></tr>
+  <tr><td>GPUs</td><td>NVIDIA GeForce GTX 1650 Mobile, 4 GB, for compute and rendering<br>AMD Radeon Vega (integrated), which drives the display</td></tr>
+  <tr><td>Storage</td><td>256 GB NVMe SSD. Linux uses a 110 GB partition, and Windows is still installed on another one.</td></tr>
+  <tr><td>OS</td><td>Xubuntu, Ubuntu 25.10 (Xfce desktop), Linux kernel 6.17</td></tr>
+  <tr><td>Network</td><td>USB Wi-Fi adapter. Home IP <code>192.168.0.124</code>. Tailscale name <code>lenovo-server</code>, IP <code>100.67.93.14</code></td></tr>
+  <tr><td>Power</td><td>Mains only. The battery is missing, so a power cut switches it off instantly.</td></tr>
+  <tr><td>User account</td><td><code>ben</code>, which is an administrator. <code>sudo</code> asks for the password.</td></tr>
+</table>

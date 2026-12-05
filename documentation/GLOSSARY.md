@@ -26,4 +26,4 @@ Words used in this repo, and what they mean. Use these terms in code, docs and c
 | **watch folder** | `render/cloud-render/input/`. Any `.blend` dropped in it is rendered automatically, one at a time. |
 | **job** | One render. On the cloud machine it is a transient systemd unit named `render-<name>-<time>-<id>`, with its output in `render/cloud-render/output/<job>/`. |
 | **dashboard** | The React site and Python API served on port 8765 (`applications/system-dashboard/`). Its pages are home, dashboard, renders and the wiki. |
-| **wiki** | The documentation page served by the dashboard at `/docs`. Its text is `applications/system-dashboard/web/src/content/wiki.html`. |
+| **wiki** | The documentation page served by the dashboard at `/docs`. Its text is `applications/system-dashboard/web/src/content/wiki/`. |

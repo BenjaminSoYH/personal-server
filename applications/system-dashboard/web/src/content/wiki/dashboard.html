@@ -1,0 +1,86 @@
+<h2 id="dashboard">System dashboard and metrics</h2>
+
+<p>The dashboard is a small web service that shows what this computer is doing: specs, live resource use, running processes, services and open ports. It's <strong>read-only</strong>: it shows information and can't change anything.</p>
+
+<table>
+  <tr><th style="width:200px">Item</th><th>Value</th></tr>
+  <tr><td>Address (tailnet)</td><td><a href="http://lenovo-server:8765">http://lenovo-server:8765</a> or <code>http://100.67.93.14:8765</code></td></tr>
+  <tr><td>Address (on the server)</td><td><code>http://127.0.0.1:8765</code></td></tr>
+  <tr><td>Pages</td><td><code>/</code> home page (links to everything) · <code>/dashboard</code> live dashboard · <code>/renders</code> Blender jobs and queue · <code>/docs</code> this wiki</td></tr>
+  <tr><td>Code</td><td><code>/srv/personal-server/applications/system-dashboard/</code></td></tr>
+  <tr><td>Runs as</td><td>systemd <em>user</em> service <code>system-dashboard.service</code>, as <code>ben</code> with no root rights</td></tr>
+  <tr><td>Dependencies</td><td>Backend: Python 3 standard library + <code>psutil</code>, no web framework and no database. Frontend: React, built with Vite into static files. Node.js is only needed to build it, not to run it.</td></tr>
+</table>
+
+<h3 id="dash-arch">How system information is collected</h3>
+
+<figure>
+<svg viewBox="0 0 820 300" width="100%" role="img" aria-label="Architecture: browser talks to server.py over HTTP; server.py reads from the Linux kernel through psutil, from nvidia-smi and from systemctl">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6673"/></marker>
+  </defs>
+  <!-- browser -->
+  <rect x="10" y="100" width="170" height="90" rx="10" fill="#eef4ff" stroke="#9dbcf2"/>
+  <text x="95" y="132" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2129">Your browser</text>
+  <text x="95" y="154" text-anchor="middle" font-size="12.5" fill="#5f6673">React app (built with Vite)</text>
+  <text x="95" y="172" text-anchor="middle" font-size="12.5" fill="#5f6673">polls every 2–15 s</text>
+  <!-- arrow browser->server -->
+  <line x1="182" y1="135" x2="300" y2="135" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="300" y1="158" x2="182" y2="158" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="241" y="126" text-anchor="middle" font-size="12" fill="#5f6673">GET /api/…</text>
+  <text x="241" y="176" text-anchor="middle" font-size="12" fill="#5f6673">JSON</text>
+  <!-- server -->
+  <rect x="302" y="80" width="200" height="130" rx="10" fill="#ffffff" stroke="#1d2129" stroke-width="1.4"/>
+  <text x="402" y="110" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2129">server.py</text>
+  <text x="402" y="132" text-anchor="middle" font-size="12.5" fill="#5f6673">ThreadingHTTPServer</text>
+  <text x="402" y="150" text-anchor="middle" font-size="12.5" fill="#5f6673">port 8765</text>
+  <text x="402" y="168" text-anchor="middle" font-size="12.5" fill="#5f6673">bound to 127.0.0.1</text>
+  <text x="402" y="186" text-anchor="middle" font-size="12.5" fill="#5f6673">+ Tailscale IP only</text>
+  <!-- sources -->
+  <rect x="600" y="20" width="210" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="705" y="48" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">psutil</text>
+  <text x="705" y="68" text-anchor="middle" font-size="12" fill="#5f6673">reads /proc and /sys</text>
+  <rect x="600" y="115" width="210" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="705" y="143" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">nvidia-smi</text>
+  <text x="705" y="163" text-anchor="middle" font-size="12" fill="#5f6673">GPU load, VRAM, temp, power</text>
+  <rect x="600" y="210" width="210" height="70" rx="10" fill="#f6f7f9" stroke="#c9ced6"/>
+  <text x="705" y="238" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2129">systemctl</text>
+  <text x="705" y="258" text-anchor="middle" font-size="12" fill="#5f6673">running and failed services</text>
+  <line x1="504" y1="120" x2="598" y2="58" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="504" y1="148" x2="598" y2="150" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="504" y1="175" x2="598" y2="243" stroke="#5f6673" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="402" y="245" text-anchor="middle" font-size="12" fill="#5f6673">Data is read fresh on each request.</text>
+  <text x="402" y="262" text-anchor="middle" font-size="12" fill="#5f6673">Nothing is stored.</text>
+</svg>
+<figcaption>The browser asks <code>server.py</code> for JSON. The server collects the numbers on demand from the kernel, the NVIDIA tool and systemd.</figcaption>
+</figure>
+
+<p><strong>Where the numbers come from.</strong> Linux exposes its live state as files. <code>/proc</code> is a virtual filesystem the kernel generates on the fly: <code>/proc/stat</code> holds CPU time counters, <code>/proc/meminfo</code> memory, and <code>/proc/&lt;pid&gt;/</code> one folder per process. <code>/sys</code> exposes hardware such as temperature sensors and the DMI product name. <code>psutil</code> is a Python library that parses these files into objects, so the code calls <code>psutil.virtual_memory()</code> instead of parsing text. The GPU isn't covered by <code>/proc</code>, so the server runs NVIDIA's <code>nvidia-smi</code> tool with CSV output and parses that.</p>
+
+<p><strong>Rates need two samples.</strong> The kernel only keeps running totals, such as bytes received since boot. To show "MB/s", the server remembers the previous totals and the time, then computes <code>(now_total − prev_total) / Δt</code>. CPU % works the same way inside psutil: the server "primes" the counters at startup, so the first reading isn't zero.</p>
+
+<p><code>applications/system-dashboard/server.py</code> collects metrics through functions such as <code>specs()</code>, <code>stats()</code>, <code>processes()</code>, <code>services()</code> and <code>ports()</code>. The dashboard calls these through <a href="#dash-api">the JSON API</a>. See <a href="#hosting">Website hosting</a> for how the same Python process serves the site.</p>
+
+<p><strong>Why not run as root?</strong> The service runs as <code>ben</code>, which limits the damage if it ever had a bug. The trade-off: it can't see a few root-only details, such as which program owns a port that another user opened. Those show as "(another user)".</p>
+
+<h3 id="dash-ui">Dashboard layout and controls</h3>
+
+<p><strong>The dashboard</strong> is split into sections (clusters): <em>Overview</em> (specs, disks, temperatures, system), then <em>CPU</em>, <em>GPU</em> and <em>RAM</em>, each with a usage card, a pie chart split by program and a details card, then <em>Network and activity</em>. In each pie chart a colour is one program, with all its processes added together. Hover a colour or its legend row to list those processes. A program keeps its colour while it stays in the chart. The six biggest programs get their own colours, and the rest are grouped as "other". Each section has its own 12-column grid. Drag a card by its header to move it within its section, or by its bottom-right corner to resize it. It snaps to the grid, and the other cards move out of the way and float up to fill gaps. The layout is saved in your browser (<code>localStorage</code>), so each browser keeps its own. <strong>Reset layout</strong> restores the default. On narrow screens the cards stack in one column.</p>
+
+<h3 id="dash-api">API and page reference</h3>
+<p>Every endpoint is a <code>GET</code> that returns JSON. You can call them yourself, for example <code>curl -s http://127.0.0.1:8765/api/stats | python3 -m json.tool</code>.</p>
+<table>
+  <tr><th>Endpoint</th><th>Returns</th><th>Main fields</th></tr>
+  <tr><td><code>/api/specs</code></td><td>Hardware and OS facts that don't change</td><td><code>hostname, os, kernel, cpu, cores_physical, cores_logical, mem_total, gpus[], disks[], boot_time</code></td></tr>
+  <tr><td><code>/api/stats</code></td><td>Live resource use</td><td><code>cpu_percent, cpu_per_core[], load, mem{used,total,percent}, swap, temps{}, gpus[{util, mem_used_mib, temp, power_w}], disks[], rates{net_rx, net_tx, disk_read, disk_write}, users[], uptime</code></td></tr>
+  <tr><td><code>/api/processes</code></td><td>The 60 busiest processes, by CPU then memory</td><td><code>pid, name, user, cpu, rss</code> (bytes), <code>gpu_mib, started, status, cmd</code></td></tr>
+  <tr><td><code>/api/breakdown</code></td><td>How CPU time, RAM and GPU memory are split between programs (the pie charts)</td><td><code>cpu, ram, gpu</code>, each <code>{total, groups[{name, value, count, procs[]}], other, unattributed, free}</code>. CPU in % of the whole CPU, RAM and GPU in bytes. RAM uses resident memory (RSS), which counts shared pages once per process.</td></tr>
+  <tr><td><code>/api/renders</code></td><td>Render jobs, the watch-folder queue and running Blender processes (the Renders page). Read from each job's <code>render.log</code> and output folder, and from systemd. Code: <code>renders.py</code>.</td><td><code>jobs[{id, name, status (running/done/failed/stopped), origin, engine, first, last, frames_done, current_frame, samples, frame_times[], avg_frame, eta, started, ended, duration, output, output_bytes, latest_frame, errors[], tail[]}], queue[], watcher, processes[]</code></td></tr>
+  <tr><td><code>/files/frame?job=…&amp;frame=frame_0001.png</code></td><td>One rendered frame (PNG), for previews</td><td>-</td></tr>
+  <tr><td><code>/api/services</code></td><td>systemd services that are running or failed</td><td><code>unit, active, sub, desc</code></td></tr>
+  <tr><td><code>/api/ports</code></td><td>TCP/UDP ports in the LISTEN state</td><td><code>ip, port, process</code></td></tr>
+  <tr><td><code>/</code></td><td>Home page: links to every page, plus a live status strip</td><td>-</td></tr>
+  <tr><td><code>/dashboard</code></td><td>The dashboard page</td><td>-</td></tr>
+  <tr><td><code>/docs</code></td><td>This wiki</td><td>-</td></tr>
+</table>
+<p>Units: memory and disk in <strong>bytes</strong>, GPU memory in <strong>MiB</strong>, temperatures in <strong>°C</strong>, rates in <strong>bytes/second</strong>, times as <strong>Unix timestamps</strong> (seconds since 1970).</p>

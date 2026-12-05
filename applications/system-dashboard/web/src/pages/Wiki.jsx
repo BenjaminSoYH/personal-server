@@ -1,79 +1,116 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import wikiHtml from "../content/wiki.html?raw";
+import access from "../content/wiki/access.html?raw";
+import dashboard from "../content/wiki/dashboard.html?raw";
+import hosting from "../content/wiki/hosting.html?raw";
+import overview from "../content/wiki/overview.html?raw";
+import reference from "../content/wiki/reference.html?raw";
+import rendering from "../content/wiki/rendering.html?raw";
+import setup from "../content/wiki/setup.html?raw";
+import troubleshooting from "../content/wiki/troubleshooting.html?raw";
 import "./Wiki.css";
 
-// The wiki's text lives in src/content/wiki.html (our own file, not user input).
-// The sidebar is built from its <h2 id> and <h3 id> headings, so adding a section there
-// adds it to the sidebar too.
+const topics = [
+  ["Overview", overview],
+  ["Access and security", access],
+  ["Windows and server setup", setup],
+  ["Blender rendering", rendering],
+  ["Dashboard and system metrics", dashboard],
+  ["Website hosting and code", hosting],
+  ["Troubleshooting and open tasks", troubleshooting],
+  ["Software, code map and glossary", reference],
+].map(([title, html]) => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const headings = Array.from(doc.querySelectorAll("h2[id], h3[id]"), (heading) => {
+    heading.querySelectorAll(".tag").forEach((tag) => tag.remove());
+    return { id: heading.id, text: heading.textContent.trim(), sub: heading.tagName === "H3" };
+  });
+  return { title, content: { __html: html }, headings };
+});
+
+const topicByAnchor = new Map(topics.flatMap((topic) => topic.headings.map(({ id }) => [id, topic])));
 
 export default function Wiki() {
   const body = useRef(null);
-  const [toc, setToc] = useState([]);
-  const [current, setCurrent] = useState(null);
-  const location = useLocation();
+  const { hash } = useLocation();
   const navigate = useNavigate();
+  const anchor = hash.slice(1);
+  const topic = topicByAnchor.get(anchor) ?? topics[0];
+  const current = anchor || topics[0].headings[0].id;
 
   useEffect(() => {
-    document.title = "lenovo-server wiki";
-    const root = body.current;
-    setToc([...root.querySelectorAll("h2[id], h3[id]")].map((h) => ({ id: h.id, text: h.textContent, sub: h.tagName === "H3" })));
-    addCopyButtons(root);
+    document.title = `${topic.title} · lenovo-server wiki`;
+    addCopyButtons(body.current);
+  }, [topic]);
 
-    // Highlight the section being read.
-    const heads = [...root.querySelectorAll("h2[id]")];
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setCurrent(visible[0].target.id);
-      },
-      { rootMargin: "-60px 0px -70% 0px" },
-    );
-    heads.forEach((h) => io.observe(h));
-
-    // Links to other pages of this site open without a full reload.
-    const onClick = (e) => {
-      const a = e.target.closest("a[href^='/']");
-      if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || /^\/(api|files)\//.test(a.getAttribute("href"))) return;
-      e.preventDefault();
-      navigate(a.getAttribute("href"));
-    };
-    root.addEventListener("click", onClick);
-    return () => {
-      io.disconnect();
-      root.removeEventListener("click", onClick);
-    };
-  }, [navigate]);
-
-  // Arriving at /docs#section (from another page or a bookmark): jump to it.
   useEffect(() => {
-    if (!location.hash) return;
-    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (el) el.scrollIntoView();
-  }, [location.hash, toc]);
+    const target = document.getElementById(anchor);
+    if (target && body.current.contains(target)) {
+      target.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [anchor, topic]);
+
+  function followWikiLink(event) {
+    const link = event.target.closest("a[href^='#'], a[href^='/']");
+    if (!link || link.target || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const href = link.getAttribute("href");
+    if (href.startsWith("/api/") || href.startsWith("/files/")) return;
+    event.preventDefault();
+    navigate(href);
+  }
 
   return (
     <div className="wiki">
       <aside className="wiki__side">
         <div className="wiki__brand">lenovo-server wiki</div>
-        <div className="wiki__brand-sub">Personal home server · updated 3 Dec 2026</div>
-        <nav>
-          {toc.map((t) => (
-            <a key={t.id} href={`#${t.id}`} className={`wiki__toc${t.sub ? " wiki__toc--sub" : ""}${current === t.id ? " is-current" : ""}`}>
-              {t.text}
-            </a>
-          ))}
+        <nav aria-label="Wiki topics">
+          <ul className="wiki__list">
+            {topics.map((item) => {
+              const [first, ...rest] = item.headings;
+              return (
+                <li key={first.id}>
+                  <Link
+                    to={`#${first.id}`}
+                    className={`wiki__toc${item === topic ? " is-current" : ""}`}
+                    aria-current={current === first.id ? "location" : undefined}
+                  >
+                    {item.title}
+                  </Link>
+                  {item === topic && rest.length > 0 && (
+                    <ul className="wiki__list wiki__sections">
+                      {rest.map((heading) => (
+                        <li key={heading.id}>
+                          <Link
+                            to={`#${heading.id}`}
+                            className={`wiki__toc${heading.sub ? " wiki__toc--sub" : ""}`}
+                            aria-current={current === heading.id ? "location" : undefined}
+                          >
+                            {heading.text}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </nav>
         <Link className="btn btn--primary wiki__cta" to="/dashboard">
           Open the dashboard →
         </Link>
       </aside>
       <main className="wiki__main">
-        <article ref={body} className="prose" dangerouslySetInnerHTML={{ __html: wikiHtml }} />
-        <footer className="prose-footer">
-          Source: <code>applications/system-dashboard/web/src/content/wiki.html</code>. After editing, rebuild with <code>npm run build</code> in{" "}
-          <code>web/</code> and refresh.
-        </footer>
+        <h1>{topic.title}</h1>
+        <article
+          key={topic.title}
+          ref={body}
+          className="prose"
+          onClick={followWikiLink}
+          dangerouslySetInnerHTML={topic.content}
+        />
       </main>
     </div>
   );

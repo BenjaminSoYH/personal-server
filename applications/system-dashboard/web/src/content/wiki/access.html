@@ -1,0 +1,80 @@
+<h2 id="connect">How to connect</h2>
+
+<p>There are two ways to reach the server. Which one works depends on where you are and whether your device runs Tailscale.</p>
+
+<table>
+  <tr><th></th><th>Option A: Tailscale <span class="tag rec">recommended</span></th><th>Option B: Home network</th></tr>
+  <tr><td>Works from</td><td>Anywhere with internet</td><td>Only when you're at home on the same Wi-Fi</td></tr>
+  <tr><td>Needs</td><td>Tailscale installed on your PC, signed into the same account</td><td>Nothing extra</td></tr>
+  <tr><td>Address</td><td><code>lenovo-server</code> or <code>100.67.93.14</code></td><td><code>192.168.0.124</code></td></tr>
+  <tr><td>SSH</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Remote Desktop</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>Dashboard</td><td>Yes, directly: <code>http://lenovo-server:8765</code></td><td>Through an SSH tunnel, or a browser inside Remote Desktop</td></tr>
+</table>
+
+<h3 id="opt-tailscale">Option A: Tailscale (works anywhere)</h3>
+
+<p><strong>What Tailscale is:</strong> a VPN built on WireGuard. Every device you sign in joins a private network called a <em>tailnet</em> and gets a stable <code>100.x.y.z</code> address. Devices on the tailnet talk directly to each other, encrypted, even across different networks. No router port forwarding is needed, so nothing is exposed to the public internet.</p>
+
+<p>The server is already on your tailnet. To add your Windows PC:</p>
+<ol class="steps">
+  <li>Download and install Tailscale for Windows from <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>.</li>
+  <li>Sign in with the <strong>same account</strong> the server uses. To check which one that is, run <code>tailscale status</code> on the server.</li>
+  <li>Check the PC can reach the server. In PowerShell:
+<pre><code>ping lenovo-server</code></pre></li>
+  <li>Now everything works by name:
+    <ul>
+      <li><strong>Home page:</strong> open <a href="http://lenovo-server:8765">http://lenovo-server:8765</a> in your browser. It links to the dashboard (<code>/dashboard</code>) and this wiki (<code>/docs</code>).</li>
+      <li><strong>SSH:</strong> <code>ssh ben@lenovo-server</code></li>
+      <li><strong>Remote Desktop:</strong> open <em>Remote Desktop Connection</em> and enter <code>lenovo-server</code></li>
+    </ul>
+  </li>
+</ol>
+<div class="note"><p>If the name <code>lenovo-server</code> doesn't resolve, use the IP address <code>100.67.93.14</code> instead. Name lookup relies on Tailscale's MagicDNS being enabled.</p></div>
+
+<h3 id="opt-home">Option B: Home network (no Tailscale needed)</h3>
+
+<p>When your PC is on the same Wi-Fi as the server, connect to its home IP address, <code>192.168.0.124</code>. The firewall allows SSH and Remote Desktop from the home network. The dashboard itself isn't open to it, so reach the dashboard one of these two ways:</p>
+
+<h4>B1. Remote Desktop, then a browser on the server</h4>
+<ol class="steps">
+  <li>On Windows, open <strong>Remote Desktop Connection</strong>, enter <code>192.168.0.124</code> and sign in as <code>ben</code>.</li>
+  <li>Inside the remote desktop, open Firefox or Chrome and go to:
+<pre><code>http://127.0.0.1:8765</code></pre>
+  The browser runs <em>on the server</em>, so for the dashboard it counts as a local visitor.</li>
+</ol>
+<div class="warn"><p>Firefox and Chrome only let one session use a browser profile at a time. If the browser is already open on the physical screen, close it there first.</p></div>
+
+<h4>B2. SSH tunnel, then your normal Windows browser</h4>
+<p>An SSH tunnel (<em>local port forwarding</em>) makes a port on your PC act as a doorway to a port on the server. Traffic goes through the encrypted SSH connection, so the dashboard never has to be exposed to the network.</p>
+<ol class="steps">
+  <li>In PowerShell on Windows, run this and leave the window open:
+<pre><code>ssh -N -L 8765:127.0.0.1:8765 ben@192.168.0.124</code></pre>
+    <ul>
+      <li><code>-L 8765:127.0.0.1:8765</code> forwards your PC's port 8765 to port 8765 on the server, as seen from the server itself.</li>
+      <li><code>-N</code> just holds the tunnel open without starting a shell.</li>
+    </ul>
+  </li>
+  <li>Open <a href="http://localhost:8765">http://localhost:8765</a> in your Windows browser for the home page, or go straight to <code>/dashboard</code>.</li>
+  <li>To close the tunnel, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in PowerShell.</li>
+</ol>
+<div class="note"><p>SSH only accepts <strong>key login</strong>, not passwords. Your Windows PC's key (<code>%USERPROFILE%\.ssh\id_ed25519</code>) is already authorized. To connect from a new computer, add that computer's public key to <code>~/.ssh/authorized_keys</code> on the server first.</p></div>
+
+<h3 id="remote-desktop">Remote Desktop: what to expect</h3>
+<ul>
+  <li>The server runs <strong>xrdp</strong>, an open-source server that speaks Microsoft's RDP protocol. The built-in Windows <em>Remote Desktop Connection</em> app works with it.</li>
+  <li>At the xrdp login screen, choose session <strong>Xorg</strong>, then sign in as <code>ben</code>.</li>
+  <li>You can be signed in at the physical screen and over RDP at the same time. This is the <code>startwm.sh</code> fix in <a href="#setup">Setup history</a>. If you still get a black screen, sign out at the physical screen (sign out, not lock) and connect again.</li>
+</ul>
+
+<h2 id="security">Security model</h2>
+<ul>
+  <li><strong>Nothing is exposed to the internet.</strong> There's no port forwarding on the router. The firewall denies all incoming traffic by default.</li>
+  <li><strong>Tailscale</strong> traffic is allowed. Only devices signed into your Tailscale account can be on the tailnet, and each connection is end-to-end encrypted with WireGuard.</li>
+  <li><strong>Home network</strong> devices can reach SSH (22) and RDP (3389) only. The dashboard listens on the Tailscale IP and localhost, so the home network can't see it at all.</li>
+  <li><strong>SSH:</strong> keys only, no passwords, no root login.</li>
+  <li><strong>sudo</strong> always asks for ben's password.</li>
+  <li><strong>The dashboard has no login</strong>, because only your tailnet can reach it. Anyone on your tailnet can see the process list, including the arguments programs were started with, so don't put passwords in command lines.</li>
+  <li><strong>Docker caveat:</strong> ports Docker publishes (<code>-p 8080:80</code>) bypass UFW. Always bind them to an address: <code>-p 127.0.0.1:8080:80</code> or <code>-p 100.67.93.14:8080:80</code>.</li>
+  <li><code>ben</code> is in the <code>docker</code> group, which is effectively equal to root. Keep that in mind before running untrusted containers.</li>
+</ul>

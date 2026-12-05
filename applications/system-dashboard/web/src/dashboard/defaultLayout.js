@@ -46,11 +46,12 @@ export const CLUSTERS = [
     title: "Network and activity",
     layout: [
       { i: "net", x: 0, y: 0, w: 3, h: 9, minW: 2, minH: 3 },
-      { i: "services", x: 3, y: 0, w: 5, h: 9, minW: 3, minH: 3 },
-      { i: "ports", x: 8, y: 0, w: 4, h: 9, minW: 3, minH: 3 },
+      { i: "wifi", x: 3, y: 0, w: 3, h: 9, minW: 2, minH: 3 },
+      { i: "services", x: 6, y: 0, w: 3, h: 9, minW: 3, minH: 3 },
+      { i: "ports", x: 9, y: 0, w: 3, h: 9, minW: 3, minH: 3 },
       { i: "procs", x: 0, y: 9, w: 12, h: 13, minW: 4, minH: 4 },
     ],
   },
 ];
 
-export const LAYOUT_STORAGE_KEY = "dashboard-layout-v2";
+export const LAYOUT_STORAGE_KEY = "dashboard-layout-v3";

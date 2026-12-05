@@ -1,0 +1,19 @@
+/* Networks page */
+.nw-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-md); }
+.nw-summary .stat__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-h2); }
+.nw-block { margin-bottom: var(--space-md); }
+.nw-block .card__body { overflow-x: auto; }
+.nw-note { margin: 8px 0 10px; line-height: 1.5; }
+.nw-svc { display: inline-block; margin-right: 10px; }
+.nw-ts { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--space-lg); }
+.nw-ts .kv__row { grid-template-columns: 100px 1fr; }
+.nw-warn { color: var(--color-warn-text); background: var(--color-warn-soft); padding: 6px 10px; border-radius: var(--radius-md, 6px); font-size: var(--font-small); }
+.nw-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-md); }
+.nw-two .card__body { overflow-x: auto; }
+.nw-ifaces { display: grid; gap: var(--space-md); }
+.nw-iface { padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-line); }
+.nw-iface:last-child { border-bottom: 0; padding-bottom: 0; }
+.nw-iface.is-down { opacity: 0.6; }
+.nw-iface__head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.nw-iface .kv__row { grid-template-columns: 96px 1fr; }
+@media (max-width: 960px) { .nw-ts, .nw-two { grid-template-columns: minmax(0, 1fr); } }

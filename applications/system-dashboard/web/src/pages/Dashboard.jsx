@@ -6,7 +6,7 @@ import StatusDot from "../components/ui/StatusDot.jsx";
 import GridBoard from "../dashboard/GridBoard.jsx";
 import { CLUSTERS, LAYOUT_STORAGE_KEY } from "../dashboard/defaultLayout.js";
 import { reconcile } from "../dashboard/gridLayout.js";
-import { Cores, Disks, GpuInfo, Ports, Processes, RamInfo, Services, Specs, SystemInfo, Temps } from "../dashboard/widgets.jsx";
+import { Cores, Disks, GpuInfo, Ports, Processes, RamInfo, Services, Specs, SystemInfo, Temps, Wifi } from "../dashboard/widgets.jsx";
 import { usePoll } from "../hooks/usePoll.js";
 import { useNow } from "../hooks/useNow.js";
 import { useSeries } from "../hooks/useSeries.js";
@@ -45,6 +45,15 @@ export default function Dashboard() {
 
   const [layouts, setLayouts] = useState(loadLayouts);
   const [query, setQuery] = useState("");
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("dashboard-collapsed")) ?? {}; } catch { return {}; }
+  });
+  const toggle = (id) =>
+    setCollapsed((c) => {
+      const next = { ...c, [id]: !c[id] };
+      localStorage.setItem("dashboard-collapsed", JSON.stringify(next));
+      return next;
+    });
   const saveLayout = useCallback((cluster, l) => {
     setLayouts((all) => {
       const next = { ...all, [cluster]: l };
@@ -167,6 +176,7 @@ export default function Dashboard() {
       stat: true,
       body: r && <Stat value={bytes(r.net_rx)} unit="/s in" meta={`${bytes(r.net_tx)}/s out`} series={netSeries} />,
     },
+    wifi: { title: "Wi-Fi", body: <Wifi wifi={stats?.wifi} /> },
     services: { title: "Services (running and failed)", body: <Services services={services ?? []} /> },
     ports: { title: "Listening ports", body: <Ports ports={ports ?? []} /> },
     procs: {
@@ -182,7 +192,7 @@ export default function Dashboard() {
     cpu: specs && `${specs.cpu} · ${specs.cores_physical} cores / ${specs.cores_logical} threads${stats ? ` · ${stats.cpu_percent.toFixed(0)}% now` : ""}`,
     gpu: gpu ? `${gpu.name} · ${(gpu.util ?? 0).toFixed(0)}% now · ${gpu.temp ?? "–"} °C` : "",
     ram: stats && `${bytes(stats.mem.used)} of ${bytes(stats.mem.total)} in use · ${bytes(stats.mem.available)} available`,
-    activity: r && `${bytes(r.net_rx)}/s in · ${bytes(r.net_tx)}/s out · ${stats.proc_count} processes`,
+    activity: r && `${bytes(r.net_rx)}/s in · ${bytes(r.net_tx)}/s out${stats.wifi?.rx_mbit != null ? ` · Wi-Fi ${stats.wifi.rx_mbit.toFixed(0)} Mbit/s` : ""} · ${stats.proc_count} processes`,
   };
 
   return (
@@ -205,12 +215,15 @@ export default function Dashboard() {
         </div>
 
         {CLUSTERS.map((cluster) => (
-          <section key={cluster.id} className={`cluster cluster--${cluster.id}`} aria-label={cluster.title}>
+          <section key={cluster.id} className={`cluster cluster--${cluster.id}${collapsed[cluster.id] ? " is-collapsed" : ""}`} aria-label={cluster.title}>
             <header className="cluster__head">
-              <h2 className="cluster__title">{cluster.title}</h2>
+              <button className="cluster__toggle" onClick={() => toggle(cluster.id)} aria-expanded={!collapsed[cluster.id]} title={collapsed[cluster.id] ? "Expand" : "Collapse"}>
+                <span className="cluster__chevron" aria-hidden="true" />
+                <h2 className="cluster__title">{cluster.title}</h2>
+              </button>
               <span className="cluster__summary num">{summary[cluster.id]}</span>
             </header>
-            <GridBoard
+            {!collapsed[cluster.id] && <GridBoard
               items={cluster.layout.map(({ i }) => ({
                 id: i,
                 render: (handleProps) => (
@@ -221,7 +234,7 @@ export default function Dashboard() {
               }))}
               layout={layouts[cluster.id]}
               onChange={(l) => saveLayout(cluster.id, l)}
-            />
+            />}
           </section>
         ))}
 

@@ -167,3 +167,20 @@ export function RamInfo({ stats }) {
     />
   );
 }
+
+export function Wifi({ wifi }) {
+  if (!wifi) return <p className="muted">No Wi-Fi connection</p>;
+  const sig = wifi.signal_dbm;
+  const quality = sig == null ? null : sig >= -60 ? "good" : sig >= -70 ? "fair" : "weak";
+  return (
+    <KeyValue
+      items={[
+        ["Network", wifi.ssid ?? wifi.iface],
+        ["Download", wifi.rx_mbit != null ? `${wifi.rx_mbit.toFixed(0)} Mbit/s` : "–"],
+        ["Upload", wifi.tx_mbit != null ? `${wifi.tx_mbit.toFixed(0)} Mbit/s` : "–"],
+        sig != null && ["Signal", <>{sig.toFixed(0)} dBm <span className="muted small">{quality}</span></>],
+        wifi.freq_mhz != null && ["Band", `${(wifi.freq_mhz / 1000).toFixed(1)} GHz`],
+      ]}
+    />
+  );
+}

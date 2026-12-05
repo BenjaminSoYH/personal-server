@@ -38,6 +38,7 @@ for _d in ("cloud-render", "crystal-render"):
     sys.path.insert(0, str(REPO / "render" / _d))
 
 import jobs  # noqa: E402
+import netinfo  # noqa: E402
 import renders  # noqa: E402
 
 PORT = int(os.environ.get("DASH_PORT", "8765"))
@@ -130,6 +131,33 @@ def specs():
     }
 
 
+_wifi = {"t": 0.0, "v": None}
+
+
+def wifi():
+    """Link speed of the first connected wireless interface (via `iw`), cached for 4 s."""
+    if time.time() - _wifi["t"] < 4:
+        return _wifi["v"]
+    out = None
+    try:
+        for name in psutil.net_if_stats():
+            if not os.path.isdir(f"/sys/class/net/{name}/wireless"):
+                continue
+            txt = subprocess.run(["iw", "dev", name, "link"], capture_output=True, text=True, timeout=2).stdout
+            if "Not connected" in txt or not txt.strip():
+                continue
+            g = lambda pat: (re.search(pat, txt) or [None, None])[1]
+            f = lambda v: float(v) if v else None
+            out = {"iface": name, "ssid": g(r"SSID: (.+)"), "signal_dbm": f(g(r"signal: (-?\d+)")),
+                   "rx_mbit": f(g(r"rx bitrate: ([\d.]+)")), "tx_mbit": f(g(r"tx bitrate: ([\d.]+)")),
+                   "freq_mhz": f(g(r"freq: ([\d.]+)"))}
+            break
+    except (OSError, subprocess.SubprocessError):
+        pass
+    _wifi.update(t=time.time(), v=out)
+    return out
+
+
 # Network/disk rates need a previous sample.
 _prev = {"t": None, "net": None, "disk": None}
 _lock = threading.Lock()
@@ -205,6 +233,7 @@ def stats():
         "gpus": gpus,
         "disks": disks,
         "rates": rates,
+        "wifi": wifi(),
         "users": users,
         "proc_count": len(psutil.pids()),
     }
@@ -369,6 +398,7 @@ ROUTES = {
     "/api/renders": lambda: renders.renders(_proc_snapshot()),
     "/api/services": services,
     "/api/ports": ports,
+    "/api/network": netinfo.overview,
     "/api/jobs": jobs.overview,
 }
 
