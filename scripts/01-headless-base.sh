@@ -13,7 +13,7 @@ BK="$ROOT/backups/config/$STAMP"
 LOG="$ROOT/logs/setup/01-headless-base-$STAMP.log"
 
 # ---- 1. Directory tree (Phase 8) ----
-for d in agents applications automation docker models datasets render/cloud-render/input render/cloud-render/output \
+for d in agents applications automation docker models datasets \
          workspaces shared backups/config logs/setup documentation scripts; do
   install -d -o "$OWNER" -g "$OWNER" -m 0755 "$ROOT/$d"
 done

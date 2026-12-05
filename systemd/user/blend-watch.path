@@ -1,9 +1,0 @@
-[Unit]
-Description=Watch folder: render any .blend dropped into /srv/personal-server/render/cloud-render/input
-
-[Path]
-PathExistsGlob=/srv/personal-server/render/cloud-render/input/*.blend
-Unit=blend-watch.service
-
-[Install]
-WantedBy=default.target

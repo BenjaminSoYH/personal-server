@@ -5,7 +5,6 @@ import dashboard from "../content/wiki/dashboard.html?raw";
 import hosting from "../content/wiki/hosting.html?raw";
 import overview from "../content/wiki/overview.html?raw";
 import reference from "../content/wiki/reference.html?raw";
-import rendering from "../content/wiki/rendering.html?raw";
 import setup from "../content/wiki/setup.html?raw";
 import troubleshooting from "../content/wiki/troubleshooting.html?raw";
 import "./Wiki.css";
@@ -14,7 +13,6 @@ const topics = [
   ["Overview", overview],
   ["Access and security", access],
   ["Windows and server setup", setup],
-  ["Blender rendering", rendering],
   ["Dashboard and system metrics", dashboard],
   ["Website hosting and code", hosting],
   ["Troubleshooting and open tasks", troubleshooting],

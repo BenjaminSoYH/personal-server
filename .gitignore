@@ -2,12 +2,6 @@
 /backups/
 /logs/
 
-# Render inputs/outputs and test scenes (large, generated)
-/render/cloud-render/input/*
-/render/cloud-render/output/*
-/render/cloud-render/test/
-!/render/cloud-render/**/.gitkeep
-
 # Local backups and caches
 *.bak-*
 __pycache__/
@@ -20,3 +14,9 @@ __pycache__/
 *.key
 *.pem
 id_*
+
+# Generated render data, job state, and nested repos
+/render/
+/jobs/
+/workspaces/slop-maker/
+/rendering/
