@@ -6,9 +6,7 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 UNITS="$HOME/.config/systemd/user"
 mkdir -p "$UNITS" "$HOME/.local/bin"
 
-install -m 0644 "$ROOT"/systemd/user/*.service "$ROOT"/systemd/user/*.path "$UNITS/"
-chmod +x "$ROOT/render/cloud-render/render" "$ROOT/render/cloud-render/blend-watch"
-ln -sf "$ROOT/render/cloud-render/render" "$HOME/.local/bin/render"
+install -m 0644 "$ROOT"/systemd/user/*.service "$UNITS/"
 
 loginctl enable-linger "$USER" || echo "note: enabling linger failed; run: sudo loginctl enable-linger $USER"
 systemctl --user daemon-reload
@@ -20,6 +18,6 @@ if command -v npm >/dev/null; then
 else
   echo "npm not found: install Node.js (sudo apt install nodejs npm), then run: bash $0" >&2
 fi
-systemctl --user enable --now system-dashboard.service blend-watch.path
+systemctl --user enable --now system-dashboard.service
 systemctl --user restart system-dashboard.service
-systemctl --user --no-pager --lines=0 status system-dashboard.service blend-watch.path | grep -E '●|Active:'
+systemctl --user --no-pager --lines=0 status system-dashboard.service | grep -E '●|Active:'

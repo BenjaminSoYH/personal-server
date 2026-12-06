@@ -9,13 +9,10 @@ import "./Home.css";
 const PAGES = [
   { to: "/dashboard", title: "System dashboard", text: "Live CPU, memory, GPU, temperatures, disks, processes, services and open ports. Drag the cards into your own layout." },
   { to: "/docs", title: "Wiki", text: "What's been set up on this machine, what's installed, and how everything works." },
-  { to: "/renders", title: "Renders", text: "What Blender is rendering now, what's waiting in the queue, and every finished job with its timings." },
-  { to: "/docs#handoff", title: "Render from Windows", text: "Send a .blend with one PowerShell command, or drop it in the watch folder.", badge: "Windows setup to do" },
 ];
 
 const GUIDES = [
   { to: "/docs#connect", title: "How to connect", text: "Tailscale (from anywhere) or the home network: SSH, Remote Desktop and SSH tunnels." },
-  { to: "/docs#blender", title: "Blender on the GPU", text: "Render with OptiX/CUDA on the GTX 1650, interactively or headless over SSH." },
   { to: "/docs#trouble", title: "Troubleshooting", text: "Black RDP screen, the dashboard not loading, the GPU not being used, and more." },
 ];
 
@@ -72,7 +69,6 @@ export default function Home() {
       <h2 className="section-title">Raw data (JSON API)</h2>
       <div className="home-api">
         {API.map((p) => <a key={p} href={p}><code>{p}</code></a>)}
-        <a href="/files/render.ps1"><code>render.ps1 (download)</code></a>
       </div>
 
       <p className="home-foot muted">Only reachable from your Tailscale devices and the server itself. Read-only.</p>

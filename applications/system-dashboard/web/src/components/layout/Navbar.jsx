@@ -10,7 +10,6 @@ export const PAGES = [
   { to: "/", label: "Home", end: true },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/networks", label: "Networks" },
-  { to: "/renders", label: "Renders" },
   { to: "/docs", label: "Wiki" },
 ];
 

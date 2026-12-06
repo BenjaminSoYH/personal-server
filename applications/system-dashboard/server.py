@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""System dashboard: a web view of this machine's specs, live resource use and processes, plus the
-video job queue (jobs.py) that a worker on another PC works through.
+"""System dashboard: a web view of this machine's specs, live resource use and processes.
 
-Everything else is read-only. The only writes are the Jobs page's buttons and the worker's calls
-(POST/PUT under /api/jobs/ and /api/worker/). They need the X-Dashboard header, which a web page on
-another site can't send without the browser asking first, and a Host this server answers to.
+Everything is read-only.
 
 Serves the JSON API under /api/ and the React site built into web/dist/ (run `npm run build` in web/).
 Every other path gets web/dist/index.html, and the site's router picks the page.
@@ -23,23 +20,14 @@ import re
 import shutil
 import socket
 import subprocess
-import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs
 
 import psutil
 
-# Render code lives outside this folder: render/cloud-render (this machine) and render/crystal-render (job queue)
-REPO = Path(__file__).resolve().parents[2]
-for _d in ("cloud-render", "crystal-render"):
-    sys.path.insert(0, str(REPO / "render" / _d))
-
-import jobs  # noqa: E402
-import netinfo  # noqa: E402
-import renders  # noqa: E402
+import netinfo
 
 PORT = int(os.environ.get("DASH_PORT", "8765"))
 HERE = Path(__file__).resolve().parent
@@ -51,7 +39,6 @@ NOT_BUILT = (b"<!DOCTYPE html><title>Not built</title><body style='font:16px sys
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("image/svg+xml", ".svg")
 BOOT = psutil.boot_time()
-ALLOWED_HOSTS = {"127.0.0.1", "localhost", "lenovo-server"}
 
 
 def _read(path, default=""):
@@ -395,27 +382,10 @@ ROUTES = {
     "/api/stats": stats,
     "/api/processes": processes,
     "/api/breakdown": breakdown,
-    "/api/renders": lambda: renders.renders(_proc_snapshot()),
     "/api/services": services,
     "/api/ports": ports,
     "/api/network": netinfo.overview,
-    "/api/jobs": jobs.overview,
 }
-
-POSTS = {
-    "/api/jobs/heartbeat": lambda body: jobs.heartbeat(),
-    "/api/jobs/control": jobs.control,
-    "/api/worker/claim": jobs.claim,
-    "/api/worker/progress": jobs.progress,
-    "/api/worker/finish": jobs.finish,
-}
-APPS = Path("/srv/personal-server/applications")
-DOWNLOADS = {  # served as attachments
-    "/files/render.ps1": REPO / "render" / "cloud-render" / "client" / "render.ps1",
-    "/files/worker.py": APPS / "jobs-worker" / "worker.py",
-    "/files/install-worker.ps1": APPS / "jobs-worker" / "install-worker.ps1",
-}
-VIDEO_TYPES = {".mp4": "video/mp4", ".png": "image/png", ".log": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -452,45 +422,8 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
-        path, _, query = self.path.split("#", 1)[0].partition("?")
-        if path == "/files/frame":
-            # A rendered frame, for previews: /files/frame?job=render-…&frame=frame_0001.png
-            q = parse_qs(query)
-            f = renders.frame_file(q.get("job", [""])[0], q.get("frame", [""])[0])
-            if f:
-                self._send(200, f.read_bytes(), "image/png", "public, max-age=3600")
-            else:
-                self._send(404, b"not found", "text/plain")
-        elif path in DOWNLOADS:
-            f = DOWNLOADS[path]
-            self._file(f, "text/plain; charset=utf-8", download=f.name)
-        elif path == "/files/job":
-            # A job's result: /files/job?id=<job>&name=final.mp4[&download=1]
-            q = parse_qs(query)
-            f = jobs.result_file(q.get("id", [""])[0], q.get("name", [""])[0])
-            if f:
-                name = f"{f.parent.name}-{f.name}" if q.get("download") else None
-                self._file(f, VIDEO_TYPES.get(f.suffix, "application/octet-stream"), download=name)
-            else:
-                self._send(404, b"not found", "text/plain")
-        elif path == "/files/repo.tar":
-            # The slop-maker repo at one commit, for the worker: /files/repo.tar?commit=<sha>
-            proc = jobs.repo_archive(parse_qs(query).get("commit", [""])[0])
-            if not proc:
-                self._send(404, b"unknown commit", "text/plain")
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "application/x-tar")
-            self.send_header("Connection", "close")
-            self.end_headers()
-            self.close_connection = True
-            try:
-                while chunk := proc.stdout.read(1 << 16):
-                    self.wfile.write(chunk)
-            finally:
-                proc.kill()
-                proc.wait()
-        elif path in ROUTES:
+        path = self.path.split("#", 1)[0].partition("?")[0]
+        if path in ROUTES:
             try:
                 body = json.dumps(ROUTES[path]()).encode()
                 self._send(200, body, "application/json")
@@ -504,120 +437,6 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, index.read_bytes(), "text/html; charset=utf-8")
             else:
                 self._send(503, NOT_BUILT, "text/html; charset=utf-8")
-
-
-    def _file(self, f, ctype, download=None):
-        """Stream a file. Honours a single Range request so videos can seek in the browser."""
-        try:
-            size = f.stat().st_size
-            fh = f.open("rb")
-        except OSError:
-            self._send(404, b"not found", "text/plain")
-            return
-        with fh:
-            start, end = 0, size - 1
-            rng = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
-            if rng and size and (rng.group(1) or rng.group(2)):
-                if rng.group(1):
-                    start = int(rng.group(1))
-                    end = min(int(rng.group(2)), size - 1) if rng.group(2) else size - 1
-                else:
-                    start = max(0, size - int(rng.group(2)))
-                if start > end:
-                    self.send_response(416)
-                    self.send_header("Content-Range", f"bytes */{size}")
-                    self.end_headers()
-                    return
-                self.send_response(206)
-                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-            else:
-                self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(end - start + 1))
-            self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            if download:
-                self.send_header("Content-Disposition", f'attachment; filename="{download}"')
-            self.end_headers()
-            fh.seek(start)
-            left = end - start + 1
-            while left > 0:
-                chunk = fh.read(min(1 << 16, left))
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
-                left -= len(chunk)
-
-    def _write_allowed(self):
-        """Writes need our own header (cross-site pages can't add it without a CORS preflight, which
-        we never answer) and a Host this server is reached by (guards against DNS rebinding)."""
-        host = self.headers.get("Host", "").rsplit(":", 1)[0].strip("[]").lower()
-        ok_host = host in ALLOWED_HOSTS or host.startswith("lenovo-server.")
-        if self.headers.get("X-Dashboard") == "1" and ok_host:
-            return True
-        self._send(403, b"forbidden", "text/plain")
-        return False
-
-    def _json(self, code, obj):
-        self._send(code, json.dumps(obj).encode(), "application/json")
-
-    def do_POST(self):
-        path = self.path.split("?", 1)[0]
-        if path not in POSTS:
-            self._send(404, b"not found", "text/plain")
-            return
-        if not self._write_allowed():
-            return
-        try:
-            n = int(self.headers.get("Content-Length") or 0)
-            if n > 1 << 20:
-                raise ValueError("body too large")
-            body = json.loads(self.rfile.read(n) or b"{}") if n else {}
-            if not isinstance(body, dict):
-                raise ValueError("expected a JSON object")
-            self._json(200, POSTS[path](body))
-        except ValueError as e:
-            self._json(400, {"error": str(e)})
-        except Exception as e:
-            self._json(500, {"error": str(e)})
-
-    def do_PUT(self):
-        # Worker uploads a result: PUT /api/worker/upload?id=<job>&name=final.mp4 with the raw file as body
-        path, _, query = self.path.partition("?")
-        if path != "/api/worker/upload":
-            self._send(404, b"not found", "text/plain")
-            return
-        if not self._write_allowed():
-            return
-        q = parse_qs(query)
-        job_id, name = q.get("id", [""])[0], q.get("name", [""])[0]
-        dest = jobs.upload_path(job_id, name)
-        try:
-            n = int(self.headers.get("Content-Length") or -1)
-        except ValueError:
-            n = -1
-        if not dest or n < 0 or n > jobs.MAX_UPLOAD:
-            self._json(400, {"error": "unknown job, file name not allowed, or bad length"})
-            return
-        tmp = dest.with_name(dest.name + ".part")
-        try:
-            with tmp.open("wb") as out:
-                left = n
-                while left > 0:
-                    chunk = self.rfile.read(min(1 << 20, left))
-                    if not chunk:
-                        raise OSError("upload cut short")
-                    out.write(chunk)
-                    left -= len(chunk)
-            os.replace(tmp, dest)
-        except OSError as e:
-            tmp.unlink(missing_ok=True)
-            self.close_connection = True
-            self._json(500, {"error": str(e)})
-            return
-        jobs.uploaded(job_id, name)
-        self._json(200, {"ok": True, "bytes": n})
 
 
 def tailscale_ip():
@@ -641,10 +460,8 @@ def main():
     ts = tailscale_ip()
     if ts:
         hosts.append(ts)
-        ALLOWED_HOSTS.add(ts)
     else:
         print("tailscale0 has no IPv4 yet; serving on localhost only (systemd will retry)", flush=True)
-    jobs.start_background_sync()
 
     servers = [ThreadingHTTPServer((h, PORT), Handler) for h in hosts]
     for s in servers[1:]:
