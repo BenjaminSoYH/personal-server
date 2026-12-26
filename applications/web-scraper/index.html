@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Web archive</title>
+<style>
+body{font:16px/1.55 system-ui;background:#101821;color:#e2edf5;max-width:850px;margin:6vh auto;padding:20px}
+input,button{font:inherit;padding:12px;border:1px solid #405565;border-radius:8px;background:#192633;color:inherit}
+input{flex:1;min-width:0}form{display:flex;gap:10px;margin:18px 0}button{cursor:pointer}button:hover{border-color:#65e4be}
+#save{background:#65e4be;color:#102223;font-weight:bold}#items button{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}small,output{color:#86dbcd}
+</style>
+<small>LOCAL ARCHIVE</small><h1>Saved pages</h1>
+<form id="add"><input type="url" required placeholder="https://example.com" aria-label="Public URL"><button id="save">Save page</button></form>
+<output></output><form id="search"><input type="search" placeholder="Search title, URL or text" aria-label="Search"><button>Search</button></form>
+<article hidden><button>← Results</button><h2></h2><pre></pre></article><div id="items"></div>
+<script>
+const $=s=>document.querySelector(s), items=$('#items'), article=$('article')
+function show(open){article.hidden=!open;items.hidden=open}
+async function api(path,options){
+ const r=await fetch('/pages'+path,options), data=await r.json()
+ if(!r.ok)throw Error(data)
+ return data
+}
+async function read(id){
+ const p=await api('?id='+id)
+ $('h2').textContent=p.title
+ $('pre').textContent=p.final_url+' · '+p.saved+' UTC\n\n'+p.content
+ show(true)
+}
+async function list(){
+ const rows=await api('?q='+encodeURIComponent($('#search input').value))
+ items.replaceChildren(rows.length?'':'No saved pages found.')
+ for(const p of rows){
+  const b=document.createElement('button')
+  b.textContent=(p.title||p.url)+' · '+p.saved+' UTC'
+  b.append(document.createElement('br'),p.url)
+  b.onclick=()=>read(p.id)
+  items.append(b)
+ }
+ show(false)
+}
+$('article button').onclick=()=>show(false)
+$('#search').onsubmit=e=>{e.preventDefault();list()}
+$('#add').onsubmit=async e=>{
+ e.preventDefault()
+ $('#save').disabled=true
+ $('output').textContent='Saving…'
+ try{
+  const p=await api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:$('#add input').value})})
+  $('#search').reset();await list();await read(p.id);$('output').textContent='Saved'
+ }catch(err){$('output').textContent=err.message}
+ finally{$('#save').disabled=false}
+}
+list()
+</script>

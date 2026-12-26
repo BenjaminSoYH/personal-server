@@ -1,5 +1,5 @@
 [Unit]
-Description=System dashboard (read-only web view of this machine, tailnet only)
+Description=System dashboard (web view with local controls of this machine, tailnet only)
 After=network-online.target
 
 [Service]

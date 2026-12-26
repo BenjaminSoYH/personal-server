@@ -9,6 +9,7 @@ import "./Navbar.css";
 export const PAGES = [
   { to: "/", label: "Home", end: true },
   { to: "/dashboard", label: "Dashboard" },
+  { to: "/services", label: "Services" },
   { to: "/networks", label: "Networks" },
   { to: "/docs", label: "Wiki" },
 ];

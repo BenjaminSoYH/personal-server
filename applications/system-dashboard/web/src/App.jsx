@@ -1,3 +1,4 @@
+import Services from "./pages/Services.jsx";
 import { Route, Routes } from "react-router-dom";
 import Navbar from "./components/layout/Navbar.jsx";
 import Home from "./pages/Home.jsx";
@@ -13,6 +14,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/services" element={<Services />} />
         <Route path="/networks" element={<Networks />} />
         <Route path="/docs" element={<Wiki />} />
         <Route path="*" element={<NotFound />} />

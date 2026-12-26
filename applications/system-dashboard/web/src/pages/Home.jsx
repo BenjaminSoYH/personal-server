@@ -7,6 +7,7 @@ import { bytes, duration } from "../lib/format.js";
 import "./Home.css";
 
 const PAGES = [
+  { to: "/services", title: "Services", text: "Check application health, inspect systemd units and Docker containers, and manage services locally." },
   { to: "/dashboard", title: "System dashboard", text: "Live CPU, memory, GPU, temperatures, disks, processes, services and open ports. Drag the cards into your own layout." },
   { to: "/docs", title: "Wiki", text: "What's been set up on this machine, what's installed, and how everything works." },
 ];
@@ -71,7 +72,7 @@ export default function Home() {
         {API.map((p) => <a key={p} href={p}><code>{p}</code></a>)}
       </div>
 
-      <p className="home-foot muted">Only reachable from your Tailscale devices and the server itself. Read-only.</p>
+      <p className="home-foot muted">Only reachable from your Tailscale devices and the server itself. Controls require localhost.</p>
     </main>
   );
 }

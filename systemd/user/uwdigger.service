@@ -1,0 +1,13 @@
+[Unit]
+Description=UWdigger local search
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Projects/UWdigger
+ExecStart=%h/Projects/UWdigger/.venv/bin/python server.py --no-browser
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

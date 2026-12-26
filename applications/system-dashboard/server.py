@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """System dashboard: a web view of this machine's specs, live resource use and processes.
 
-Everything is read-only.
+Logs and control operations require a loopback connection.
 
 Serves the JSON API under /api/ and the React site built into web/dist/ (run `npm run build` in web/).
 Every other path gets web/dist/index.html, and the site's router picks the page.
@@ -28,6 +28,7 @@ from pathlib import Path
 import psutil
 
 import netinfo
+import inventory
 
 PORT = int(os.environ.get("DASH_PORT", "8765"))
 HERE = Path(__file__).resolve().parent
@@ -399,6 +400,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", cache)
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
@@ -421,9 +423,32 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, f.read_bytes(), ctype, cache)
         return True
 
+    def local(self):
+        host = self.headers.get("Host")
+        return (self.client_address[0] == "127.0.0.1"
+                and host in (f"localhost:{PORT}", f"127.0.0.1:{PORT}"))
+
+    def do_POST(self):
+        if (self.path != "/api/service" or not self.local()
+                or self.headers.get("Origin") != "http://" + self.headers["Host"]
+                or self.headers.get("Content-Type") != "application/json"):
+            return self._send(403, b"Local dashboard only", "text/plain")
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size <= 2048:
+                raise ValueError("Invalid request size")
+            data = json.loads(self.rfile.read(size))
+            result = inventory.operate(data["scope"], data["name"], data["action"])
+            self._send(200, result.encode(), "text/plain")
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.SubprocessError) as exc:
+            self._send(400, str(exc).encode(), "text/plain")
+
     def do_GET(self):
         path = self.path.split("#", 1)[0].partition("?")[0]
-        if path in ROUTES:
+        if path == "/api/inventory":
+            data = dict(inventory.inventory(), local=self.local())
+            self._send(200, json.dumps(data).encode(), "application/json")
+        elif path in ROUTES:
             try:
                 body = json.dumps(ROUTES[path]()).encode()
                 self._send(200, body, "application/json")
