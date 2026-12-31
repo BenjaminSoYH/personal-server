@@ -1,0 +1,16 @@
+[Unit]
+Description=Local web archive
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@/services/web-scraper
+ExecStart=%h/.local/share/web-scraper/venv/bin/python server.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+MemoryMax=1500M
+TasksMax=256
+
+[Install]
+WantedBy=default.target

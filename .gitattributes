@@ -1,0 +1,5 @@
+# The server runs Linux: scripts and units must keep LF, also when edited on Windows.
+* text=auto eol=lf
+*.blend binary
+*.png binary
+*.woff2 binary

@@ -1,0 +1,48 @@
+.grid-board { position: relative; }
+.grid-board__item { position: absolute; top: 0; left: 0; transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease; }
+.grid-board__item.is-active { transition: none; z-index: 10; opacity: 0.96; }
+.grid-board__item.is-active .card { box-shadow: var(--shadow); }
+/* where the card lands when you let go */
+.grid-board__placeholder { position: absolute; top: 0; left: 0; border: 2px dashed var(--accent); background: var(--accent-soft); border-radius: var(--radius); transition: all 0.15s ease; }
+.grid-board__resize { position: absolute; right: 1px; bottom: 1px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; opacity: 0; }
+.grid-board__resize::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 7px; height: 7px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); }
+.grid-board__item:hover .grid-board__resize, .grid-board__item.is-active .grid-board__resize { opacity: 1; }
+body.is-dragging { user-select: none; cursor: grabbing; }
+
+.card { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.card__head { display: flex; align-items: center; gap: var(--s3); min-height: 40px; padding: 8px var(--pad) 4px; }
+.card__head.is-handle { cursor: grab; touch-action: none; user-select: none; }
+.card__head.is-handle:active { cursor: grabbing; }
+.card__head h3 { margin: 0; font-size: var(--t-m); white-space: nowrap; }
+.card__side { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); font-size: var(--t-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card__body { flex: 1; min-height: 0; overflow: auto; padding: 4px var(--pad) var(--s3); }
+.card__body.is-chart { display: flex; flex-direction: column; overflow: visible; }
+
+/* use by program */
+.split { display: flex; gap: 2px; height: 10px; margin: 2px 0 6px; }
+.split i { min-width: 2px; border-radius: 3px; }
+.split__key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 8px; color: var(--ink-2); font-size: var(--t-s); }
+.split__key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.program { border-top: 1px solid var(--line); }
+.program button { display: grid; grid-template-columns: 14px minmax(70px, 1.1fr) minmax(40px, 1fr) 66px; align-items: center; gap: 8px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; font-size: var(--t-s); }
+.program button:hover { background: var(--hover); }
+.program .icon { color: var(--ink-3); transition: transform 0.14s; }
+.program button[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.program__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.program__bar { height: 10px; }
+.program button > .num { text-align: right; }
+.program__bar i { display: block; height: 100%; min-width: 2px; background: var(--c1); border-radius: 0 4px 4px 0; }
+.program ul { padding: 0 0 8px 22px; font-size: var(--t-xs); }
+.program li { display: flex; gap: 8px; padding: 1px 0; }
+.program li code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; color: var(--ink-2); }
+
+/* the processor's threads */
+.threads { display: flex; gap: 4px; height: 100%; min-height: 90px; }
+.threads > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--t-xs); color: var(--ink-2); }
+.threads__slot { flex: 1; width: 100%; max-width: 24px; display: flex; align-items: flex-end; background: var(--track); border-radius: 4px; overflow: hidden; }
+.threads__slot i { display: block; width: 100%; background: var(--c1); border-radius: 4px 4px 0 0; transition: height 0.5s; }
+
+.gauge { display: grid; gap: 4px; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--t-s); }
+.gauge:first-child { border-top: 0; }
+.gauge > div { display: flex; justify-content: space-between; gap: 10px; }
+.gauge > div span { color: var(--ink-2); }

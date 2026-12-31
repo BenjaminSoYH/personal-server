@@ -1,0 +1,13 @@
+[Unit]
+Description=Dashboard and wiki of this machine (localhost and tailnet only)
+After=network-online.target
+
+[Service]
+WorkingDirectory=@REPO@/services/system-dashboard
+ExecStart=/usr/bin/python3 -m dashboard
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

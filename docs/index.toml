@@ -1,0 +1,32 @@
+# The wiki's categories and the order of their pages. A page is docs/<id>/<name>.md: its first heading is the
+# title and its first paragraph is the summary. The dashboard reads these files live, so an edit needs no build.
+
+[[category]]
+id = "start"
+title = "Start here"
+summary = "What this machine is and how to reach it."
+pages = ["overview", "connect", "windows-pc"]
+
+[[category]]
+id = "services"
+title = "Services"
+summary = "What runs here, one page for each program."
+pages = ["overview", "dashboard", "slop-studio", "web-archive", "uwdigger", "remote-desktop"]
+
+[[category]]
+id = "operate"
+title = "Run the server"
+summary = "Install, update, secure and repair it."
+pages = ["install-and-update", "server-setup", "security", "troubleshooting", "open-tasks"]
+
+[[category]]
+id = "reference"
+title = "Reference"
+summary = "Facts to look up: hardware, software, code, words and history."
+pages = ["hardware", "software", "repository", "glossary", "history"]
+
+[[category]]
+id = "agents"
+title = "For AI agents"
+summary = "What an agent needs to work with this server: setup, services, how it works, endpoints and rules."
+pages = ["start-here", "how-it-works", "services", "api", "setup", "rules"]

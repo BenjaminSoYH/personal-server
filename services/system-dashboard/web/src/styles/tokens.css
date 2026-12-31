@@ -1,0 +1,169 @@
+/* Every colour, space and type size. The same file as slop-studio/web/src/tokens.css, so both sites look alike: change them together. */
+:root {
+  color-scheme: light;
+  --page: #f6f6f4;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #efefec;
+  --track: #e6e6e2;
+  --hover: #f1f1ee;
+  --line: #e3e3df;
+  --line-strong: #c9c9c3;
+  --ink: #191919;
+  --ink-2: #5d5d5a;
+  --ink-3: #6f6f6b;
+  --accent: #1b66b8;
+  --accent-soft: #e6f0fb;
+  --focus: #257de0;
+  --action: #191919;
+  --action-ink: #ffffff;
+
+  /* States. Always with an icon and a word. */
+  --good: #0aac23;
+  --good-ink: #08701a;
+  --good-soft: #e3f5e6;
+  --run: #257de0;
+  --run-ink: #1b5fae;
+  --run-soft: #e4effc;
+  --warn: #fbb315;
+  --warn-ink: #7d5500;
+  --warn-soft: #fdf1d5;
+  --bad: #dc3c3d;
+  --bad-ink: #b02526;
+  --bad-soft: #fce7e7;
+  --idle-ink: #5d5d5a;
+  --idle-soft: #ecece8;
+
+  /* Things that need telling apart, always given out in this order. */
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --c5: #ee7fac;
+  --c6: #008a17;
+  --c7: #6a4ce2;
+  --c8: #ec4647;
+  --c-other: #9a9a95;
+  --grid: #e7e7e4;
+
+  --font: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --t-xs: 0.75rem;
+  --t-s: 0.8125rem;
+  --t-m: 0.9375rem;
+  --t-l: 1.125rem;
+  --t-xl: 1.5rem;
+  --t-num: 1.75rem;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --row: 10px;
+  --pad: 16px;
+  --radius: 10px;
+  --radius-s: 6px;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.14);
+}
+
+:root[data-density='compact'] {
+  --row: 5px;
+  --pad: 10px;
+  --s4: 10px;
+  --s5: 16px;
+  --t-m: 0.875rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --page: #0e0e0e;
+    --surface: #191919;
+    --raised: #232323;
+    --sunken: #111111;
+    --track: #303030;
+    --hover: #222222;
+    --line: #2d2d2d;
+    --line-strong: #474747;
+    --ink: #efefef;
+    --ink-2: #ababa8;
+    --ink-3: #969693;
+    --accent: #79b4f5;
+    --accent-soft: #14283e;
+    --focus: #6db0fa;
+    --action: #efefef;
+    --action-ink: #141414;
+    --good: #0aac23;
+    --good-ink: #5bd36d;
+    --good-soft: #102915;
+    --run: #338ced;
+    --run-ink: #7fb8f7;
+    --run-soft: #13273d;
+    --warn: #fbb315;
+    --warn-ink: #f3bf4e;
+    --warn-soft: #32270e;
+    --bad: #e25455;
+    --bad-ink: #f58d8d;
+    --bad-soft: #391a1a;
+    --idle-ink: #ababa8;
+    --idle-soft: #2a2a2a;
+    --c1: #338ced;
+    --c2: #e76624;
+    --c3: #00a888;
+    --c4: #d28e05;
+    --c5: #e24d8b;
+    --c6: #0aac23;
+    --c7: #9887ef;
+    --c8: #eb6263;
+    --c-other: #7d7d79;
+    --grid: #303030;
+    --shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0e0e0e;
+  --surface: #191919;
+  --raised: #232323;
+  --sunken: #111111;
+  --track: #303030;
+  --hover: #222222;
+  --line: #2d2d2d;
+  --line-strong: #474747;
+  --ink: #efefef;
+  --ink-2: #ababa8;
+  --ink-3: #969693;
+  --accent: #79b4f5;
+  --accent-soft: #14283e;
+  --focus: #6db0fa;
+  --action: #efefef;
+  --action-ink: #141414;
+  --good: #0aac23;
+  --good-ink: #5bd36d;
+  --good-soft: #102915;
+  --run: #338ced;
+  --run-ink: #7fb8f7;
+  --run-soft: #13273d;
+  --warn: #fbb315;
+  --warn-ink: #f3bf4e;
+  --warn-soft: #32270e;
+  --bad: #e25455;
+  --bad-ink: #f58d8d;
+  --bad-soft: #391a1a;
+  --idle-ink: #ababa8;
+  --idle-soft: #2a2a2a;
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --c5: #e24d8b;
+  --c6: #0aac23;
+  --c7: #9887ef;
+  --c8: #eb6263;
+  --c-other: #7d7d79;
+  --grid: #303030;
+  --shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+}

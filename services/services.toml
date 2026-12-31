@@ -1,0 +1,80 @@
+# Every program on lenovo-server that the dashboard knows by name.
+#
+# This is the only list: the Services page, /api/apps, the port names on the Networks page and
+# install.sh's order of work all follow it. A systemd unit that isn't here still shows in the full
+# table on the Services page, just without a name, a health check or a link.
+#
+#   id       short name, also the anchor of the card
+#   unit     systemd *user* unit
+#   port     TCP port it listens on
+#   health   path that answers 200 when it works. Leave out when it doesn't speak HTTP
+#   access   "tailnet"  reachable from any of your Tailscale devices
+#            "local"    only on the server itself, or through an SSH tunnel
+#   docs     wiki page
+#   repo     where the code lives, when that isn't this repository
+#   optional true = not being installed is normal, so it raises no alert
+
+[[service]]
+id = "system-dashboard"
+name = "Dashboard and wiki"
+summary = "This site: live machine data, services, networks and the documentation."
+unit = "system-dashboard.service"
+port = 8765
+health = "/api/health"
+access = "tailnet"
+docs = "services/dashboard"
+
+[[service]]
+id = "slop-studio"
+name = "Slop Studio"
+summary = "Turns a brief into a short video. Holds the tasks, files and posting schedule."
+unit = "slop-studio.service"
+port = 8800
+health = "/api/health"
+access = "tailnet"
+docs = "services/slop-studio"
+repo = "https://github.com/BenjaminSoYH/slop-studio"
+optional = true
+
+[[service]]
+id = "slop-caller"
+name = "Slop Studio caller"
+summary = "Runs the AI agents, builds scenes, edits and mixes for Slop Studio."
+unit = "slop-caller.service"
+access = "local"
+docs = "services/slop-studio"
+repo = "https://github.com/BenjaminSoYH/slop-studio"
+optional = true
+
+[[service]]
+id = "web-scraper"
+name = "Web archive"
+summary = "Saves public web pages with their text, and searches them."
+unit = "web-scraper.service"
+port = 8792
+health = "/health"
+access = "local"
+docs = "services/web-archive"
+optional = true
+
+[[service]]
+id = "uwdigger"
+name = "UWdigger"
+summary = "Local search app, run from its own repository."
+unit = "uwdigger.service"
+port = 4173
+health = "/"
+access = "local"
+docs = "services/uwdigger"
+repo = "https://github.com/BenjaminSoYH/UWdigger"
+optional = true
+
+[[service]]
+id = "x11vnc"
+name = "Screen mirror"
+summary = "Shows the physical screen over VNC, through an SSH tunnel."
+unit = "x11vnc.service"
+port = 5900
+access = "local"
+docs = "services/remote-desktop"
+optional = true

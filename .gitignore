@@ -1,22 +1,25 @@
-# Root-only config backups and generated setup logs
+# Written on the server: root-only config backups and setup logs
 /backups/
 /logs/
 
-# Local backups and caches
-*.bak-*
+# Built and cached
+node_modules/
+dist/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+*.bak-*
 
-# Never commit secrets
+# Secrets
 .env
 *.env
 *.key
 *.pem
 id_*
 
-# Generated render data, job state, and nested repos
+# Data of older render tools, and other repositories checked out here
+/applications/
 /render/
-/jobs/
-/workspaces/slop-maker/
 /rendering/
+/jobs/
+/workspaces/

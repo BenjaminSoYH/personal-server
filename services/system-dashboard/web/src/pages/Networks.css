@@ -1,0 +1,8 @@
+.used { display: inline-block; margin-right: 10px; }
+.address { font-family: var(--mono); font-size: var(--t-s); overflow-wrap: anywhere; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--s3); align-items: start; }
+.iface { padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.iface:first-child { border-top: 0; padding-top: 0; }
+.iface__head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.iface__head .state { margin-left: auto; }
+td .address { white-space: nowrap; }
